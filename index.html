@@ -24,6 +24,7 @@
       --font: "Archivo", "Pretendard Variable", Pretendard, system-ui, sans-serif;
     }
     * { box-sizing: border-box; }
+    html { scrollbar-gutter: stable; overflow-y: scroll; }
     body {
       margin: 0; background: var(--bg); color: var(--text);
       font-family: var(--font); font-size: 1.0625rem; line-height: 1.65;
@@ -58,7 +59,7 @@
     .content p, .pubs, .contact-list, .edu { max-width: 52rem; }
     .section[hidden] { display: none; }
     .section { animation: fade 0.35s ease both; }
-    @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
     h2 { margin: 0 0 1.1rem; font-size: 1.5rem; line-height: 1.25; font-weight: 700; color: var(--ink); }
     h3 { margin: 2rem 0 0.6rem; font-size: 1rem; font-weight: 700; color: var(--ink); }
     .content p { margin: 0 0 1rem; }
@@ -308,6 +309,18 @@
       document.querySelectorAll("nav a[data-section]").forEach(function (a) {
         a.addEventListener("click", function (e) { e.preventDefault(); window.showSection(a.dataset.section); });
       });
+      function lockHeight() {
+        var box = document.querySelector(".content"), max = 0;
+        document.querySelectorAll(".section").forEach(function (s) {
+          var was = s.hidden; s.hidden = false; s.style.position = "absolute"; s.style.visibility = "hidden"; s.style.width = box.clientWidth + "px";
+          max = Math.max(max, s.offsetHeight);
+          s.hidden = was; s.style.position = ""; s.style.visibility = ""; s.style.width = "";
+        });
+        box.style.minHeight = max + "px";
+      }
+      lockHeight();
+      addEventListener("resize", lockHeight);
+      if (document.fonts) document.fonts.ready.then(lockHeight);
       var h = location.hash.slice(1);
       document.querySelectorAll(".section").forEach(function (s) { s.hidden = s.dataset.section !== (ids.indexOf(h) >= 0 ? h : "about"); });
       document.querySelectorAll("nav a[data-section]").forEach(function (a) { a.setAttribute("aria-current", a.dataset.section === (ids.indexOf(h) >= 0 ? h : "about")); });
@@ -506,6 +519,12 @@
           part(g, C(0.18, 0.2, 0.03), DARK, 0, 0.015, 0);
           if (withMug) { part(g, C(0.045, 0.04, 0.1), WHITE, 0.08, 0.615, 0.03); part(g, B(0.18, 0.02, 0.24), "#3E5C8A", -0.06, 0.575, -0.02, 0.3); }
         },
+        flowerTable(g) {
+          make.roundSide(g, false);
+          part(g, C(0.06, 0.08, 0.2), "#B8C4C9", 0, 0.67, 0);
+          part(g, new THREE.IcosahedronGeometry(0.11, 0), "#C9573F", 0.03, 0.82, 0);
+          part(g, new THREE.IcosahedronGeometry(0.08, 0), "#E2C15A", -0.06, 0.8, 0.04);
+        },
         coffeeTable(g) {
           make.table(g, 1.0, 0.55, 0.42, DARK);
           part(g, B(0.9, 0.02, 0.45), WOOD, 0, 0.12, 0);
@@ -602,6 +621,8 @@
         ["ctable", "about", "coffee table", 0.83, -4.35, -0.85, H, (g) => make.coffeeTable(g)],
         ["side1", "about", "side table", 0.76, -5.55, 0.3, 0, (g) => make.roundSide(g, true)],
         ["rug", "about", "rug", 0.78, -4.3, -0.85, 0, (g) => make.rug(g, 2.1, 1.5), true],
+        ["achair2", "about", "armchair", 0.86, -2.7, 0.75, -H, (g) => make.sofa(g, 0.85, 0.8, "#6E7F6A", false)],
+        ["plant4", "about", "plant", 0.87, -5.55, 1.1, 0, (g) => make.plant(g, 0.85)],
 
         // Papers: 도서관
         ["shelf1", "papers", "bookshelf", 0.97, -0.9, -3.78, 0, (g) => make.bookshelf(g, 1.6, 1.9, 0.38)],
@@ -615,6 +636,8 @@
         ["stack", "papers", "books", 0.74, -1.6, -3.5, 0, (g) => make.bookStack(g)],
         ["stool", "papers", "stool", 0.79, -1.55, 0.95, 0, (g) => make.stool(g)],
         ["armchair", "papers", "armchair", 0.84, 1.45, 0.75, -H, (g) => make.sofa(g, 0.9, 0.85, "#8C6D5A", false)],
+        ["lamp2", "papers", "lamp", 0.83, 0.8, 1.22, 0, (g) => make.floorLamp(g)],
+        ["rug2", "papers", "rug", 0.72, 0, -1.45, 0, (g) => make.rug(g, 2.3, 1.9), true],
 
         // Contact: 현관
         ["door", "contact", "door", 0.96, 5.94, -1.5, -H, (g) => make.door(g)],
@@ -626,6 +649,8 @@
         ["shoerack", "contact", "shoe rack", 0.85, 2.24, 0.75, H, (g) => make.shoeRack(g)],
         ["plant3", "contact", "plant", 0.88, 5.55, 1.15, 0, (g) => make.plant(g, 0.9)],
         ["mat", "contact", "doormat", 0.74, 5.45, -1.5, 0, (g) => make.rug(g, 0.7, 1.0), true],
+        ["ftable", "contact", "round table", 0.88, 3.45, -0.15, 0, (g) => make.flowerTable(g)],
+        ["rug3", "contact", "rug", 0.70, 4.1, -1.0, 0, (g) => make.rug(g, 1.8, 1.4), true],
 
         // Hall: 복도
         ["dock", "hall", "charging dock", 0.93, 0, 3.78, Math.PI, (g) => make.dock(g)],
@@ -635,7 +660,8 @@
         ["cab", "hall", "cabinet", 0.85, 2.8, 3.75, Math.PI, (g) => make.cabinet(g, 0.9, 0.8, 0.4, "#C9B79A")],
         ["bin2", "hall", "trash bin", 0.70, 4.3, 3.75, 0, (g) => make.bin(g)],
         ["umbrella", "hall", "umbrella stand", 0.77, 5.6, 3.65, 0, (g) => make.umbrellaStand(g)],
-        ["runner", "hall", "rug", 0.71, -2.6, 2.75, 0, (g) => make.rug(g, 2.6, 0.8), true]
+        ["runner", "hall", "rug", 0.71, -2.6, 2.75, 0, (g) => make.rug(g, 2.6, 0.8), true],
+        ["runner2", "hall", "rug", 0.71, 2.6, 2.75, 0, (g) => make.rug(g, 2.6, 0.8), true]
       ];
       const objects = SPEC.map(([id, room, cls, conf, x, z, ry, build, walkable]) => {
         const g = new THREE.Group();
