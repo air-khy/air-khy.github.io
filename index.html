@@ -80,35 +80,59 @@
     .contact-list li:first-child { border-top: 0; }
     .contact-list span { color: var(--muted); }
 
-    .card { position: sticky; top: 1.5rem; border: 1px solid var(--rule); background: var(--bg); overflow: hidden; }
+    .card { position: relative; border: 1px solid var(--rule); background: var(--bg); overflow: hidden; }
     #world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
-    .view { position: relative; height: clamp(280px, 44vh, 420px); }
-    .status { position: absolute; left: 0.9rem; top: 0.7rem; margin: 0; font-size: 0.8125rem; color: var(--muted); pointer-events: none; z-index: 1; }
-    .row { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 0.4fr) minmax(0, 0.6fr); border-top: 1px solid var(--rule); }
-    .gsub { display: block; margin: -0.35rem 0 0.5rem; font-size: 0.75rem; color: var(--muted); }
-    .pip { padding: 0.9rem 1rem 1rem; border-right: 1px solid var(--rule); }
-    .cam { position: relative; width: 100%; aspect-ratio: 16 / 10; outline: 1px solid var(--ink); overflow: hidden; }
+    .top-row { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 0.6fr) minmax(0, 0.4fr); }
+    .view { position: relative; height: 280px; }
+    .status { position: absolute; left: 0.9rem; top: 0.7rem; margin: 0; font-size: 0.8125rem; color: var(--muted); pointer-events: none; }
+    .pip { padding: 0.9rem 1rem 1rem; border-left: 1px solid var(--rule); }
+    .cam { position: relative; width: 100%; aspect-ratio: 4 / 3; outline: 1px solid var(--ink); overflow: hidden; }
     .bb { position: absolute; border: 1.5px solid var(--signal); display: none; }
     .bb span { position: absolute; left: -1.5px; bottom: 100%; background: var(--signal); color: #fff; font-size: 0.6875rem; line-height: 1.3; padding: 0 0.3rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .node { position: absolute; z-index: 1; left: 0; top: 0; display: none; pointer-events: none; white-space: nowrap; font-size: 0.75rem; font-weight: 600; padding: 0.05rem 0.4rem; background: rgba(22, 24, 22, 0.85); color: #fff; will-change: transform; }
     .node.on { display: block; }
+    .head2 { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 0.55rem; white-space: nowrap; }
+    .head2 b { font-size: 0.875rem; color: var(--ink); }
+    .head2 span, .head2 button { font-size: 0.75rem; color: var(--muted); }
+    .head2 button { text-decoration: underline; text-underline-offset: 0.2em; }
 
-    /* ---------- 공간 그래프 (글자로) ---------- */
-    .graph { padding: 0.9rem 1rem 1rem; }
-    .graph-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 0.6rem; white-space: nowrap; }
-    .graph-head b { font-size: 0.875rem; color: var(--ink); }
-    .graph-head span { font-size: 0.8125rem; color: var(--muted); }
-    .graph-head button { font-size: 0.75rem; color: var(--muted); text-decoration: underline; text-underline-offset: 0.2em; }
-    .tree { list-style: none; margin: 0; padding: 0; font-size: 0.8125rem; }
-    .tree > li { display: grid; grid-template-columns: 4.75rem 1fr; gap: 0.5rem; padding: 0.3rem 0; border-top: 1px solid var(--rule); align-items: start; }
-    .tree > li:first-child { border-top: 0; }
-    .place { font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 0.4rem; line-height: 1.5rem; }
-    .place::before { content: ""; width: 0.5rem; height: 0.5rem; background: var(--ink); flex: none; }
-    .place.here::before { background: var(--signal); }
-    .chips { display: block; line-height: 1.5rem; color: var(--text); }
-    .chip { white-space: nowrap; transition: color 0.6s; }
-    .chip.new { color: var(--signal); font-weight: 600; }
-    .tree .empty { color: var(--muted); }
+    /* ---------- 공간 그래프: 좌표 위의 노드 + 기록 ---------- */
+    .graph { position: relative; z-index: 1; border-top: 1px solid var(--rule); padding: 0.9rem 1rem 1rem; background: var(--bg); }
+    .graph-body { display: grid; grid-template-columns: minmax(0, 1fr) 11.5rem; gap: 1rem; }
+    #sg { display: block; width: 100%; height: auto; overflow: hidden; font-family: var(--font); }
+    #sg .tick { font-size: 10px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+    #sg .axis { font-size: 10px; fill: var(--muted); font-style: italic; }
+    #sg .gridl { stroke: #EFEFEB; stroke-width: 1; }
+    #sg .wall { stroke: #D3D5CF; stroke-width: 2.5; stroke-linecap: round; }
+    #sg .e-obj { stroke: #C3C5BE; stroke-width: 1; }
+    #sg .e-place { stroke: var(--ink); stroke-width: 1.6; }
+    #sg .e-anim { animation: draw 0.7s ease-out both; }
+    #sg .o { fill: var(--ink); }
+    #sg .p { fill: var(--ink); }
+    #sg .lbl { font-size: 10.5px; fill: #3B3D39; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+    #sg .plbl { font-size: 12px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 3.5px; }
+    #sg .pxy { font-size: 10px; font-weight: 400; fill: var(--muted); }
+    #sg .born { animation: pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both, settle 1.8s ease-in 0.4s both; transform-box: fill-box; transform-origin: center; }
+    #sg .born-t { animation: tin 0.5s ease-out 0.15s both, settleT 1.8s ease-in 0.4s both; }
+    #sg .ring { fill: none; stroke: var(--signal); stroke-width: 1.5; animation: ring 0.9s ease-out both; transform-box: fill-box; transform-origin: center; }
+    #sg .robot { fill: var(--signal); }
+    #sg .fov { fill: rgba(45, 75, 240, 0.12); }
+    @keyframes pop { from { transform: scale(0); } }
+    @keyframes settle { from { fill: var(--signal); } to { fill: var(--ink); } }
+    @keyframes settleT { from { fill: var(--signal); } }
+    @keyframes tin { from { opacity: 0; } }
+    @keyframes ring { from { transform: scale(0.4); opacity: 1; } to { transform: scale(3.2); opacity: 0; } }
+    @keyframes draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
+
+    .log { list-style: none; margin: 0; padding: 0; font-size: 0.8125rem; line-height: 1.35; counter-reset: none; }
+    .log-title { font-size: 0.75rem; color: var(--muted); margin: 0 0 0.4rem; }
+    .log li { display: grid; grid-template-columns: 1.6rem 1fr; gap: 0.25rem; padding: 0.3rem 0; border-top: 1px solid var(--rule); }
+    .log li:first-child { border-top: 0; }
+    .log .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .log b { font-weight: 600; color: var(--ink); }
+    .log .xy { display: block; color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+    .log li.fresh b { color: var(--signal); }
+    .log li.fresh { animation: tin 0.4s ease-out both; }
 
     footer { border-top: 1px solid var(--rule); padding: 1.25rem 0 2rem; font-size: 0.875rem; color: var(--muted); }
 
@@ -118,13 +142,12 @@
       h1 { font-size: 1.75rem; }
       .menu { margin-top: 1rem; gap: 0.3rem; }
       .btn { padding: 0.42rem 0.55rem; font-size: 0.875rem; }
-      .btn .g { display: none; }
       main { grid-template-columns: 1fr; gap: 1.75rem; padding-top: 1.25rem; }
-      .card { position: relative; top: 0; }
-      .view { height: 280px; }
-      .row { grid-template-columns: 1fr; }
-      .pip { border-right: 0; border-bottom: 1px solid var(--rule); }
-      .tree > li { grid-template-columns: 4.75rem 1fr; }
+      .top-row { grid-template-columns: 1fr; }
+      .view { height: 260px; }
+      .pip { border-left: 0; border-top: 1px solid var(--rule); }
+      .cam { aspect-ratio: 16 / 9; }
+      .graph-body { grid-template-columns: 1fr; }
     }
     @media (prefers-reduced-motion: reduce) { .section { animation: none; } }
     .no-webgl .card { display: none; }
@@ -142,8 +165,9 @@
       <nav class="menu">
         <a class="btn" href="#about" data-section="about">About</a>
         <a class="btn" href="#papers" data-section="papers">Papers</a>
-        <a class="btn" href="https://scholar.google.com/" target="_blank" rel="noopener"><span class="g">Google </span>Scholar <span class="ext" aria-hidden="true">↗</span></a>
-        <a class="btn" href="cv.pdf" target="_blank" rel="noopener">CV <span class="ext" aria-hidden="true">↗</span></a>
+        <!-- 버튼을 다시 넣고 싶으면 아래 두 줄의 주석을 풀면 됩니다 -->
+        <!-- <a class="btn" href="https://scholar.google.com/" target="_blank" rel="noopener">Google Scholar <span class="ext" aria-hidden="true">↗</span></a> -->
+        <!-- <a class="btn" href="cv.pdf" target="_blank" rel="noopener">CV <span class="ext" aria-hidden="true">↗</span></a> -->
         <a class="btn" href="#contact" data-section="contact">Contact</a>
       </nav>
     </header>
@@ -205,22 +229,27 @@
         <span class="node" data-node="papers">Papers</span>
         <span class="node" data-node="contact">Contact</span>
         <span class="node" data-node="hall">Hall</span>
-        <div class="view" id="view">
-          <p class="status" id="status">Waking up…</p>
-        </div>
-        <div class="row">
-        <div class="pip" aria-hidden="true">
-          <div class="graph-head"><b>Robot camera</b><span>RGB only</span></div>
-          <div class="cam" id="cam"></div>
-        </div>
-        <div class="graph" aria-live="polite">
-          <div class="graph-head">
-            <b>Spatial graph</b>
-            <button id="reset">Reset</button>
+        <div class="top-row">
+          <div class="view" id="view">
+            <p class="status" id="status">Waking up…</p>
           </div>
-          <span class="gsub" id="gstat"></span>
-          <ul class="tree" id="tree"></ul>
+          <div class="pip" aria-hidden="true">
+            <div class="head2"><b>Robot camera</b><span>RGB only</span></div>
+            <div class="cam" id="cam"></div>
+          </div>
         </div>
+        <div class="graph">
+          <div class="head2">
+            <b>Spatial graph <span>(top view, metres)</span></b>
+            <span><span id="gstat"></span> &nbsp;<button id="reset">Reset</button></span>
+          </div>
+          <div class="graph-body">
+            <svg id="sg" role="img" aria-label="Map of the places and objects the robot has remembered, at their positions"></svg>
+            <div>
+              <p class="log-title">Memory log</p>
+              <ol class="log" id="log" aria-live="polite"></ol>
+            </div>
+          </div>
         </div>
       </aside>
     </main>
@@ -309,6 +338,8 @@
       floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
       scene.add(floor);
       const wallMat = new THREE.MeshLambertMaterial({ color: "#CDD0C9" });
+      const EYE_ONLY = 2;
+      const tallWallMat = new THREE.MeshLambertMaterial({ color: "#E4E5E0" });
       for (const w of walls) {
         const L = Math.hypot(w.x2 - w.x1, w.z2 - w.z1);
         const m = new THREE.Mesh(new THREE.BoxGeometry(L + 0.1, 0.55, 0.1), wallMat);
@@ -316,6 +347,12 @@
         m.rotation.y = -Math.atan2(w.z2 - w.z1, w.x2 - w.x1);
         m.castShadow = m.receiveShadow = true;
         scene.add(m);
+        // 로봇 카메라에만 보이는 실제 높이(2.4m)의 벽. 위에서 보는 화면은 방 안이 보이도록 낮은 벽만 보임
+        const tall = new THREE.Mesh(new THREE.BoxGeometry(L + 0.09, 2.4, 0.09), tallWallMat);
+        tall.position.set(m.position.x, 1.2, m.position.z);
+        tall.rotation.y = m.rotation.y;
+        tall.layers.set(EYE_ONLY);
+        scene.add(tall);
       }
 
       /* =========================================================
@@ -682,6 +719,7 @@
       scene.add(robot);
 
       const eye = new THREE.PerspectiveCamera(62, 1.6, 0.05, 30);   // 로봇 카메라
+      eye.layers.enable(2);
       const FOV_H = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(31)) * 1.6);
       const RANGE = 5.2;
 
@@ -1006,30 +1044,115 @@
       }
 
       /* =========================================================
-         11. 공간 그래프 패널 (장소 → 물체, 글자로)
+         11. 공간 그래프: 위에서 본 좌표 평면에 노드가 하나씩 추가됨
+             표시 좌표 (x, y) = (x, -z), 단위 m
          ========================================================= */
-      const treeEl = document.getElementById("tree"), gstat = document.getElementById("gstat");
-      const ORDER = ["hall", "about", "papers", "contact"];
-      let graphShownAt = 0;
-      function renderTree() {
-        const here = roomAt(state.x, state.z);
-        let html = "", nObj = 0, nPlace = 0;
-        for (const r of ORDER) {
-          if (!nodes["room:" + r]) continue;
-          nPlace++;
-          const groups = {};
-          for (const o of objects) if (o.seen && o.room === r) {
-            nObj++;
-            const g = groups[o.cls] || (groups[o.cls] = { n: 0, fresh: false });
-            g.n++; if (nodes[o.id] && time - nodes[o.id].born < 1.6 && nodes[o.id].born > 0) g.fresh = true;
-          }
-          const chips = Object.entries(groups).map(([c, g]) => `<span class="chip${g.fresh ? " new" : ""}">${c}${g.n > 1 ? " ×" + g.n : ""}</span>`).join(", ");
-          html += `<li><span class="place${r === here ? " here" : ""}">${ROOMS[r].name}</span><span class="chips">${chips || '<span class="empty">nothing seen yet</span>'}</span></li>`;
-        }
-        treeEl.innerHTML = html;
-        gstat.textContent = `${nPlace} places, ${nObj} objects, ${travelled.toFixed(0)} m path`;
-        graphShownAt = time;
+      const svg = document.getElementById("sg"), logEl = document.getElementById("log"), gstat = document.getElementById("gstat");
+      const NS = "http://www.w3.org/2000/svg";
+      const mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+      const fmt = (v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1).replace("-", "−");
+      const xy = (x, z) => `(${fmt(x)}, ${fmt(-z)})`;
+      let G = null, drawnNodes = new Set(), drawnLinks = new Set(), boxes = [], logCount = 0;
+
+      function setupGraph() {
+        const w = svg.clientWidth || 400, h = Math.round(w * 0.68);
+        svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.style.height = h + "px";
+        svg.innerHTML = "";
+        const L = 30, B = 22, T = 14, Rr = 14;
+        const sc = Math.min((w - L - Rr) / 12.4, (h - T - B) / 8.4);
+        const ox = L + (w - L - Rr - 12.4 * sc) / 2 + 6.2 * sc, oy = T + (h - T - B - 8.4 * sc) / 2 + 4.2 * sc;
+        const X = (x) => ox + x * sc, Y = (z) => oy + z * sc;
+        const grid = mk("g", {}, svg);
+        for (let x = -6; x <= 6; x++) mk("line", { class: "gridl", x1: X(x), y1: Y(-4.2), x2: X(x), y2: Y(4.2) }, grid);
+        for (let z = -4; z <= 4; z++) mk("line", { class: "gridl", x1: X(-6.2), y1: Y(z), x2: X(6.2), y2: Y(z) }, grid);
+        for (let x = -6; x <= 6; x += 2) mk("text", { class: "tick", x: X(x), y: Y(4.2) + 15, "text-anchor": "middle" }, grid).textContent = fmt(x).replace(".0", "");
+        for (let z = -4; z <= 4; z += 2) mk("text", { class: "tick", x: X(-6.2) - 6, y: Y(z) + 3.5, "text-anchor": "end" }, grid).textContent = fmt(-z).replace(".0", "");
+        mk("text", { class: "axis", x: X(6.2) + 4, y: Y(4.2) + 4, "text-anchor": "start" }, grid).textContent = "x";
+        mk("text", { class: "axis", x: X(-6.2) + 4, y: Y(-4.2) - 3, "text-anchor": "start" }, grid).textContent = "y";
+        for (const wl of walls) mk("line", { class: "wall", x1: X(wl.x1), y1: Y(wl.z1), x2: X(wl.x2), y2: Y(wl.z2) }, grid);
+        const fov = mk("path", { class: "fov" }, svg);
+        const eL = mk("g", {}, svg), nL = mk("g", {}, svg), tL = mk("g", {}, svg);
+        const rob = mk("path", { class: "robot", d: "M7 0 L-5 -5 L-3 0 L-5 5 Z" }, svg);
+        G = { w, h, X, Y, sc, eL, nL, tL, fov, rob };
+        drawnNodes = new Set(); drawnLinks = new Set(); boxes = [];
+        syncGraph(false);
       }
+
+      // 이름표를 겹치지 않게 놓을 자리 찾기
+      function placeLabel(px, py, text, size, r) {
+        const tw = text.length * size * 0.56, th = size + 2;
+        const cands = [[px + r + 3, py + size * 0.35, "start"], [px - r - 3, py + size * 0.35, "end"], [px, py - r - 4, "middle"], [px, py + r + size + 1, "middle"],
+                       [px + r + 2, py - r - 2, "start"], [px - r - 2, py - r - 2, "end"], [px + r + 2, py + r + size, "start"], [px - r - 2, py + r + size, "end"]];
+        for (const [tx, ty, anchor] of cands) {
+          const x0 = anchor === "start" ? tx : anchor === "end" ? tx - tw : tx - tw / 2;
+          const bx = { x0: x0 - 1, y0: ty - size, x1: x0 + tw + 1, y1: ty - size + th };
+          if (bx.x0 < 0 || bx.x1 > G.w || bx.y0 < 0 || bx.y1 > G.h - 18) continue;
+          if (boxes.some((o) => !(bx.x1 < o.x0 || bx.x0 > o.x1 || bx.y1 < o.y0 || bx.y0 > o.y1))) continue;
+          boxes.push(bx);
+          return { x: tx, y: ty, anchor };
+        }
+        return null;
+      }
+
+      function addLog(name, kind, pos) {
+        logCount++;
+        const li = document.createElement("li");
+        li.className = "fresh";
+        li.innerHTML = `<span class="n">${logCount}</span><span><b>${name}</b>${kind === "room" ? " (place)" : ""}<span class="xy">at ${xy(pos.x, pos.z)} m</span></span>`;
+        logEl.prepend(li);
+        while (logEl.children.length > 6) logEl.lastChild.remove();
+        setTimeout(() => li.classList.remove("fresh"), 1800);
+      }
+
+      function syncGraph(animate) {
+        if (!G) return;
+        const { X, Y } = G;
+        // 장소 먼저, 그다음 물체 (기억된 순서대로)
+        const order = Object.keys(nodes).sort((a, b) => (nodes[a].kind === "room") - (nodes[b].kind === "room") ? ((nodes[b].kind === "room") - (nodes[a].kind === "room")) : nodes[a].born - nodes[b].born);
+        for (const id of order) {
+          if (drawnNodes.has(id)) continue;
+          drawnNodes.add(id);
+          const n = nodes[id], isRoom = n.kind === "room";
+          const px = X(n.pos.x), py = Y(n.pos.z), anim = animate && n.born > 0 && !reduce;
+          if (anim) mk("circle", { class: "ring", cx: px, cy: py, r: isRoom ? 7 : 4 }, G.nL);
+          const shape = isRoom
+            ? mk("rect", { class: "p" + (anim ? " born" : ""), x: px - 5, y: py - 5, width: 10, height: 10 }, G.nL)
+            : mk("circle", { class: "o" + (anim ? " born" : ""), cx: px, cy: py, r: 3.6 }, G.nL);
+          const name = isRoom ? ROOMS[id.slice(5)].name : byId[id].cls;
+          mk("title", {}, shape).textContent = `${name} ${xy(n.pos.x, n.pos.z)} m`;
+          boxes.push({ x0: px - 5, y0: py - 5, x1: px + 5, y1: py + 5 });
+          const at = placeLabel(px, py, isRoom ? name + " " + xy(n.pos.x, n.pos.z) : name, isRoom ? 12 : 10.5, isRoom ? 6 : 4);
+          if (at) {
+            const t = mk("text", { class: (isRoom ? "plbl" : "lbl") + (anim ? " born-t" : ""), x: at.x, y: at.y, "text-anchor": at.anchor }, G.tL);
+            t.textContent = name;
+            if (isRoom) { const s2 = mk("tspan", { class: "pxy", dx: 4 }, t); s2.textContent = xy(n.pos.x, n.pos.z); }
+          }
+          if (animate && n.born > 0) addLog(name, n.kind, n.pos);
+        }
+        for (const k of links) {
+          if (drawnLinks.has(k)) continue;
+          const [a, b] = k.split("|");
+          if (!nodes[a] || !nodes[b]) continue;
+          drawnLinks.add(k);
+          const isPlace = a.startsWith("room:") && b.startsWith("room:");
+          const x1 = X(nodes[a].pos.x), y1 = Y(nodes[a].pos.z), x2 = X(nodes[b].pos.x), y2 = Y(nodes[b].pos.z);
+          const len = Math.hypot(x2 - x1, y2 - y1);
+          const l = mk("line", { class: (isPlace ? "e-place" : "e-obj") + (animate && !reduce ? " e-anim" : ""), x1, y1, x2, y2 }, G.eL);
+          if (animate && !reduce) { l.style.strokeDasharray = len; l.style.setProperty("--len", len); }
+        }
+        let nObj = 0, nPlace = 0;
+        for (const id in nodes) nodes[id].kind === "room" ? nPlace++ : nObj++;
+        gstat.textContent = `${nPlace} places, ${nObj} objects, ${travelled.toFixed(0)} m path`;
+      }
+
+      function syncRobot() {
+        if (!G) return;
+        const { X, Y, sc } = G, rx = X(state.x), ry = Y(state.z), deg = state.h * 180 / Math.PI;
+        G.rob.setAttribute("transform", `translate(${rx.toFixed(1)} ${ry.toFixed(1)}) rotate(${deg.toFixed(1)})`);
+        const r = RANGE * 0.55 * sc, a0 = state.h - FOV_H / 2, a1 = state.h + FOV_H / 2;
+        G.fov.setAttribute("d", `M${rx} ${ry} L${rx + Math.cos(a0) * r} ${ry + Math.sin(a0) * r} A${r} ${r} 0 0 1 ${rx + Math.cos(a1) * r} ${ry + Math.sin(a1) * r} Z`);
+      }
+      new ResizeObserver(() => { const w = svg.clientWidth; if (G && Math.abs(w - G.w) > 2) setupGraph(); }).observe(svg);
 
       // 지나간 길 (바닥 위 파란 선)
       const TRAIL_MAX = 900;
@@ -1052,7 +1175,7 @@
       /* =========================================================
          12. 시작
          ========================================================= */
-      let time = 0, last = performance.now(), saveAt = 0, lastRoomShown = null;
+      let time = 0, last = performance.now(), saveAt = 0;
       const proj = new THREE.Vector3();
       const roomOfHash = () => { const h = location.hash.slice(1); return ROOMS[h] && h !== "hall" ? h : "about"; };
       window.robotGo = (id) => window.goTo(id);
@@ -1068,7 +1191,10 @@
         if (reduce) { for (let a = 0; a < 24; a++) { state.h = wrap(state.h + Math.PI / 12); objects.forEach((o) => visible(o) && observe(o, -10)); } state.spin = 0; window.__afterIntro(); }
       }
       rebuildGraph();
-      renderTree();
+      setupGraph();
+      if (logCount === 0 && Object.keys(nodes).length > 1) {
+        const li = document.createElement("li"); li.innerHTML = `<span class="n">·</span><span>Restored ${Object.keys(nodes).length} nodes from your last visit.</span>`; logEl.appendChild(li);
+      }
 
       let onScreen = true;
       new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) kick(); }).observe(viewEl);
@@ -1085,9 +1211,8 @@
           if (!o.seen && v) observe(o, time);
           o.det.visible = v && !o.walkable;
         }
-        if (graphDirty) { rebuildGraph(); renderTree(); }
-        const here = roomAt(state.x, state.z);
-        if (here !== lastRoomShown || (time - graphShownAt > 1.7 && treeEl.querySelector(".new"))) { lastRoomShown = here; renderTree(); }
+        if (graphDirty) { rebuildGraph(); syncGraph(true); }
+        syncRobot();
         syncTrail();
 
         for (const o of objects) {
