@@ -273,7 +273,7 @@
 
     <footer>
       <!-- ✏️ -->
-      © 2026 Hanyoung Kim. The robot on this page only uses its camera; what it has seen is remembered in your browser.
+      © 2026 Hanyoung Kim. The robot on this page sees only through its camera.
     </footer>
   </div>
 
@@ -863,13 +863,15 @@
          ========================================================= */
       const state = { x: 0, z: 3.0, h: H, v: 0, path: [], target: null, face: null, wait: 0, spin: 0, vtrip: 3, acc: 7 };
       const TURN = 6.5;
+      let perceiving = false, slowTrip = false;          // 처음 2초는 아무것도 기억하지 않음
       const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
       function setPath(p, target) {
         state.path = p.slice(1); state.target = target; state.v = 0; state.spin = 0;
         let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
-        state.vtrip = Math.min(7, Math.max(2.2, L / 2.0));    // 먼 곳일수록 빠르게 (대략 2~3초 안에 도착)
-        state.acc = state.vtrip * 2.6;
+        state.vtrip = slowTrip ? 1.1 : Math.min(7, Math.max(2.2, L / 2.0));   // 첫 이동은 천천히, 이후엔 먼 곳일수록 빠르게
+        state.acc = slowTrip ? 1.6 : state.vtrip * 2.6;
+        slowTrip = false;
         state.face = target && ROOMS[target] ? ROOMS[target].face : null;
         const g = new THREE.BufferGeometry().setFromPoints(p.map(([x, z]) => new THREE.Vector3(x, 0.02, z)));
         pathLine.geometry.dispose(); pathLine.geometry = g; pathLine.computeLineDistances(); pathLine.visible = true;
@@ -918,7 +920,7 @@
       const trail = []; let travelled = 0;
       function step(dt) {
         if (state.spin > 0) {                               // 처음: 제자리에서 한 바퀴 둘러보기
-          const s = Math.min(state.spin, dt * 1.6);
+          const s = Math.min(state.spin, dt * 1.15);
           state.h = wrap(state.h + s); state.spin -= s;
           if (state.spin <= 0) { say("Ready."); if (window.__afterIntro) window.__afterIntro(); }
         } else if (state.path.length) {
@@ -957,7 +959,7 @@
           memDirty = true;
         }
         const r = roomAt(state.x, state.z);
-        if (r !== lastRoom) {                                 // 방을 지나가면 장소끼리 연결
+        if (r !== lastRoom && perceiving) {                   // 방을 지나가면 장소끼리 연결
           ensureRoom(r, time); ensureRoom(lastRoom, time);
           if (addLink("room:" + r, "room:" + lastRoom)) { graphDirty = true; memDirty = true; }
           lastRoom = r;
@@ -969,8 +971,9 @@
          ========================================================= */
       const STORE = "robot-scene-graph-v1";
       let resetting = false;
+      const PERSIST = false;                              // 방문할 때마다 빈 기억에서 시작
       function save() {
-        if (resetting) return;
+        if (!PERSIST || resetting) return;
         try {
           localStorage.setItem(STORE, JSON.stringify({
             seen: objects.filter((o) => o.seen).map((o) => o.id),
@@ -1198,23 +1201,29 @@
       let time = 0, last = performance.now(), saveAt = 0;
       const proj = new THREE.Vector3();
       const roomOfHash = () => { const h = location.hash.slice(1); return ROOMS[h] && h !== "hall" ? h : "about"; };
-      window.robotGo = (id) => window.goTo(id);
 
-      ensureRoom("hall", 0);
-      if (restore()) {
-        say(`Remembered ${objects.filter((o) => o.seen).length} objects from your last visit.`);
-        window.goTo(roomOfHash());
-      } else {
+
+      // 시작 순서: 빈 기억으로 2초 정지 → 제자리 한 바퀴 → About까지 천천히 이동
+      try { localStorage.removeItem(STORE); } catch (e) {}
+      say("Starting up…");
+      let introDone = false, introTimer = 0;
+      function finishIntro(id) {
+        if (introDone) return;
+        introDone = true; clearTimeout(introTimer); window.__afterIntro = null;
+        perceiving = true; state.spin = 0;
+        slowTrip = !id;                                   // 스스로 가는 첫 이동만 천천히
+        window.goTo(id || roomOfHash());
+      }
+      introTimer = setTimeout(() => {
+        perceiving = true;
+        if (reduce) { for (let a = 0; a < 24; a++) { state.h = wrap(state.h + Math.PI / 12); objects.forEach((o) => visible(o) && observe(o, -10)); } finishIntro(); return; }
         say("Looking around…");
         state.spin = Math.PI * 2;
-        window.__afterIntro = () => { window.__afterIntro = null; window.goTo(roomOfHash()); };
-        if (reduce) { for (let a = 0; a < 24; a++) { state.h = wrap(state.h + Math.PI / 12); objects.forEach((o) => visible(o) && observe(o, -10)); } state.spin = 0; window.__afterIntro(); }
-      }
+        window.__afterIntro = () => finishIntro();
+      }, reduce ? 0 : 2000);
+      window.robotGo = (id) => { if (!introDone) finishIntro(id); else window.goTo(id); };
       rebuildGraph();
       setupGraph();
-      if (logCount === 0 && Object.keys(nodes).length > 1) {
-        const li = document.createElement("li"); li.innerHTML = `<span class="n">·</span><span>Restored ${Object.keys(nodes).length} nodes from your last visit.</span>`; logEl.appendChild(li);
-      }
 
       let onScreen = true;
       new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) kick(); }).observe(viewEl);
@@ -1228,8 +1237,8 @@
 
         for (const o of objects) {
           const v = visible(o);
-          if (!o.seen && v) observe(o, time);
-          o.det.visible = v && !o.walkable;
+          if (perceiving && !o.seen && v) observe(o, time);
+          o.det.visible = perceiving && v && !o.walkable;
         }
         if (graphDirty) { rebuildGraph(); syncGraph(true); }
         syncRobot();
