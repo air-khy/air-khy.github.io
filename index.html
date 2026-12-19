@@ -660,10 +660,10 @@
       }
 
       const ROOMS = {
-        about:   { name: "About",   landmark: "desk",   goal: [-4.4, -1.85], face: -H, node: [-3.4, -1.6] },
-        papers:  { name: "Papers",  landmark: "shelf1", goal: [0.0, -2.85],  face: -H, node: [0.0, -0.3] },
-        contact: { name: "Contact", landmark: "door",   goal: [4.85, -1.5],  face: 0,  node: [3.9, -1.9] },
-        hall:    { name: "Hall",                                                        node: [0.0, 3.0] }
+        about:   { name: "About",   landmark: "desk",   goal: [-4.4, -1.85], face: -H, node: [-4.0, -1.25] },
+        papers:  { name: "Papers",  landmark: "shelf1", goal: [0.0, -2.85],  face: -H, node: [0.0, -1.25] },
+        contact: { name: "Contact", landmark: "door",   goal: [4.85, -1.5],  face: 0,  node: [4.0, -1.25] },
+        hall:    { name: "Hall",                                                        node: [0.0, 2.75] }
       };
       const roomAt = (x, z) => z > 1.5 ? "hall" : x < -2 ? "about" : x < 2 ? "papers" : "contact";
 
@@ -828,12 +828,7 @@
         nodes[o.id].pos.set(o.ex, objY(o), o.ez);
         placeRoom(o.room);
       }
-      function placeRoom(r) {                               // 장소 노드 = 그 방에서 본 물체들의 중심
-        const n = nodes["room:" + r]; if (!n) return;
-        let sx = 0, sz = 0, k = 0;
-        for (const q of objects) if (q.seen && q.room === r && !q.walkable) { sx += q.ex; sz += q.ez; k++; }
-        if (k) n.pos.set(sx / k, ROOM_Y, sz / k);
-      }
+      function placeRoom(r) {}                              // 장소 노드는 방 중앙에 고정 (물체만 위치가 갱신됨)
       function observe(o, born) {
         if (o.seen) return;
         o.seen = true;
