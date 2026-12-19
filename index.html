@@ -62,6 +62,14 @@
     h3 { margin: 2rem 0 0.6rem; font-size: 1rem; font-weight: 700; color: var(--ink); }
     .content p { margin: 0 0 1rem; }
     .interests { margin: 0; padding-left: 1.1rem; }
+    .edu { list-style: none; margin: 0; padding: 0; }
+    .edu li { display: grid; grid-template-columns: 5.5rem 1fr; gap: 1rem; padding: 0.7rem 0; border-top: 1px solid var(--rule); font-size: 1rem; line-height: 1.55; }
+    .edu li:first-child { border-top: 0; padding-top: 0.2rem; }
+    .edu .yr { color: var(--muted); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+    .edu b { color: var(--ink); font-weight: 600; }
+    .edu .sub { color: var(--muted); font-size: 0.9375rem; }
+    .edu a { text-decoration-color: #A9ABA5; }
+    @media (max-width: 560px) { .edu li { grid-template-columns: 1fr; gap: 0.1rem; } .edu .yr:empty { display: none; } }
     .intro { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1.5rem; align-items: start; margin: 0 0 0.5rem; }
     .content p a { text-decoration-color: #A9ABA5; }
     .content p a:hover { text-decoration-color: currentColor; }
@@ -192,10 +200,23 @@
             <div class="photo" aria-hidden="true"><span>HK</span><img src="profile.jpg" alt="" onerror="this.remove()"></div>
             <div>
               <!-- ✏️ 소개 -->
-              <p>I am a Ph.D. student at <a href="https://postech.ac.kr/eng">POSTECH</a> in the <a href="https://ai.postech.ac.kr/">Graduate School of Artificial Intelligence (GSAI)</a>. I am part of the <a href="https://nlp.postech.ac.kr/">POSTECH NLP Group</a> and work in the <a href="https://sites.google.com/view/language-intelligence-lab/home">Language &amp; Intelligence Lab</a>, advised by <a href="https://hyounghk.github.io/">Prof. Hyounghun Kim</a>.</p>
+              <p>I am a Ph.D. student at <a href="https://postech.ac.kr/eng">POSTECH</a> in the <a href="https://ai.postech.ac.kr/">Graduate School of Artificial Intelligence (GSAI)</a>. I am part of the <a href="https://nlp.postech.ac.kr/">POSTECH NLP Group</a> and work in the <a href="https://sites.google.com/view/language-intelligence-lab/home">Language &amp; Intelligence Lab</a>, advised by <a href="https://hyounghk.github.io/">Prof. Hyounghun Kim</a>. Before joining POSTECH, I received my B.S. from the School of Artificial Intelligence at <a href="https://www.jnu.ac.kr">Chonnam National University</a>, where I did undergraduate research in the <a href="https://sites.google.com/view/cvl-jnu">Computer Vision Lab</a> with Prof. Yeong-Jun Cho.</p>
               <p>My research focuses on embodied agents that understand their surroundings through vision. I am interested in how robots can build spatial memory from RGB observations, organize what they see into maps of objects and places, and connect that memory with language so they can find, reason about, and act on things they have seen before.</p>
             </div>
           </div>
+          <!-- ✏️ 학력: 연도를 알게 되면 <span class="yr"> 안에 넣으세요 (예: 2025 – Present) -->
+          <h3>Education</h3>
+          <ul class="edu">
+            <li>
+              <span class="yr">Present</span>
+              <div><b>Ph.D. student in Artificial Intelligence</b><br><a href="https://ai.postech.ac.kr/">Graduate School of Artificial Intelligence</a>, <a href="https://postech.ac.kr/eng">POSTECH</a><br><span class="sub">Language &amp; Intelligence Lab, advised by Prof. Hyounghun Kim</span></div>
+            </li>
+            <li>
+              <span class="yr"></span>
+              <div><b>B.S. in Artificial Intelligence</b><br>School of Artificial Intelligence, <a href="https://www.jnu.ac.kr">Chonnam National University</a><br><span class="sub"><a href="https://sites.google.com/view/cvl-jnu">Computer Vision Lab</a>, advised by Prof. Yeong-Jun Cho</span></div>
+            </li>
+          </ul>
+
           <h3>Research interests</h3>
           <ul class="interests">
             <li>Embodied AI and robot vision</li>
