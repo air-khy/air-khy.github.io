@@ -96,7 +96,7 @@
     .contact-list { list-style: none; margin: 0; padding: 0; }
     .contact-list li { display: grid; grid-template-columns: 7rem 1fr; gap: 1rem; padding: 0.55rem 0; border-top: 1px solid var(--rule); }
     .contact-list li:first-child { border-top: 0; }
-    .contact-list span { color: var(--muted); }
+    .contact-list > li > span:first-child { color: var(--muted); }
 
     .card { position: relative; border: 1px solid var(--rule); background: var(--bg); overflow: hidden; }
     #world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
@@ -112,6 +112,7 @@
     .head2 { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 0.55rem; white-space: nowrap; }
     .head2 b { font-size: 0.875rem; color: var(--ink); }
     .head2 span, .head2 button { font-size: 0.75rem; color: var(--muted); }
+    .gsub { display: block; margin: -0.2rem 0 0.4rem; font-size: 0.75rem; color: var(--muted); }
     .head2 button.reset { font-size: 0.8125rem; font-weight: 600; color: var(--ink); border: 1px solid #BFC1BB; border-radius: 4px; padding: 0.25rem 0.6rem; margin-left: 0.5rem; background: var(--bg); }
     .head2 button.reset:hover { border-color: var(--ink); }
 
@@ -128,19 +129,20 @@
     #sg .e-anim { animation: draw 0.7s ease-out both; }
     #sg .o { fill: var(--ink); }
     #sg .p { fill: var(--ink); }
-    #sg .lbl { font-size: 10.5px; fill: #3B3D39; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+    #sg .lbl { font-size: 11px; fill: #3B3D39; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
     #sg .plbl { font-size: 12px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 3.5px; }
     #sg .pxy { font-size: 10px; font-weight: 400; fill: var(--muted); }
     #sg .born { animation: pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both, settle 1.8s ease-in 0.4s both; transform-box: fill-box; transform-origin: center; }
-    #sg .born-t { animation: tin 0.5s ease-out 0.15s both, settleT 1.8s ease-in 0.4s both; }
-    #sg .ring { fill: none; stroke: var(--signal); stroke-width: 1.5; animation: ring 0.9s ease-out both; transform-box: fill-box; transform-origin: center; }
+    #sg .born-t { animation: tin 0.5s ease-out 0.15s both, settleT 2.2s ease-in 0.6s both; font-weight: 700; }
+    #sg .ring { fill: none; stroke: var(--signal); stroke-width: 2; animation: ring 1.1s ease-out both; transform-box: fill-box; transform-origin: center; }
+    #sg .unc { fill: rgba(45, 75, 240, 0.07); stroke: rgba(45, 75, 240, 0.35); stroke-width: 1; stroke-dasharray: 2 2; }
     #sg .robot { fill: var(--signal); }
     #sg .fov { fill: rgba(45, 75, 240, 0.12); }
     @keyframes pop { from { transform: scale(0); } }
     @keyframes settle { from { fill: var(--signal); } to { fill: var(--ink); } }
     @keyframes settleT { from { fill: var(--signal); } }
     @keyframes tin { from { opacity: 0; } }
-    @keyframes ring { from { transform: scale(0.4); opacity: 1; } to { transform: scale(3.2); opacity: 0; } }
+    @keyframes ring { from { transform: scale(0.4); opacity: 1; } to { transform: scale(4.5); opacity: 0; } }
     @keyframes draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
 
     .log { list-style: none; margin: 0; padding: 0; font-size: 0.8125rem; line-height: 1.35; counter-reset: none; }
@@ -254,7 +256,7 @@
           <h2>Contact</h2>
           <ul class="contact-list">
             <li><span>Email</span><a href="mailto:you@example.com">you@example.com</a></li>
-            <li><span>Lab</span><a href="https://sites.google.com/view/language-intelligence-lab/home">Language &amp; Intelligence Lab</a>, POSTECH</li>
+            <li><span>Lab</span><span class="v"><a href="https://sites.google.com/view/language-intelligence-lab/home">Language &amp; Intelligence Lab</a>, POSTECH</span></li>
             <li><span>GitHub</span><a href="https://github.com/air-khy">github.com/air-khy</a></li>
             <li><span>Scholar</span><a href="https://scholar.google.com/" target="_blank" rel="noopener">Google Scholar</a></li>
             <li><span>CV</span><a href="cv.pdf" target="_blank" rel="noopener">PDF</a></li>
@@ -280,8 +282,9 @@
         <div class="graph">
           <div class="head2">
             <b>Spatial graph <span>(top view, metres)</span></b>
-            <span><span id="gstat"></span> &nbsp;<button id="reset" class="reset">Reset memory</button></span>
+            <button id="reset" class="reset">Reset memory</button>
           </div>
+          <span class="gsub" id="gstat"></span>
           <div class="graph-body">
             <svg id="sg" role="img" aria-label="Map of the places and objects the robot has remembered, at their positions"></svg>
             <div>
@@ -810,11 +813,39 @@
           graphDirty = true;
         }
       }
+      // RGB 한 장으로 보는 위치 추정: 카메라에서 멀수록, 특히 깊이(시선) 방향으로 오차가 큼
+      const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.2832 * v); };
+      function measure(o) {
+        const dx = o.x - state.x, dz = o.z - state.z, d = Math.max(0.5, Math.hypot(dx, dz));
+        const ux = dx / d, uz = dz / d, sd = 0.16 + 0.12 * d, sl = 0.06 + 0.02 * d;
+        const along = gauss() * sd, lat = gauss() * sl;
+        const cl = (v, m) => Math.max(-m, Math.min(m, v));
+        return { x: cl(o.x + ux * along - uz * lat, 5.85), z: cl(o.z + uz * along + ux * lat, 3.85), s: Math.hypot(sd, sl) };
+      }
+      // 새로 볼 때마다 분산 가중 평균으로 위치를 갱신 → 점점 정확한 자리로 이동
+      function refine(o) {
+        const m = measure(o), vm = m.s * m.s, ve = o.sig * o.sig;
+        o.ex = (o.ex / ve + m.x / vm) / (1 / ve + 1 / vm);
+        o.ez = (o.ez / ve + m.z / vm) / (1 / ve + 1 / vm);
+        o.sig = Math.sqrt(1 / (1 / ve + 1 / vm));
+        o.n++;
+        nodes[o.id].pos.set(o.ex, objY(o), o.ez);
+        placeRoom(o.room);
+      }
+      function placeRoom(r) {                               // 장소 노드 = 그 방에서 본 물체들의 중심
+        const n = nodes["room:" + r]; if (!n) return;
+        let sx = 0, sz = 0, k = 0;
+        for (const q of objects) if (q.seen && q.room === r && !q.walkable) { sx += q.ex; sz += q.ez; k++; }
+        if (k) n.pos.set(sx / k, ROOM_Y, sz / k);
+      }
       function observe(o, born) {
         if (o.seen) return;
         o.seen = true;
+        const m = measure(o);
+        o.ex = m.x; o.ez = m.z; o.sig = m.s; o.n = 1; o.lastObs = born;
         ensureRoom(o.room, born);
-        addNode(o.id, "obj", new THREE.Vector3(o.x, objY(o), o.z), born);
+        addNode(o.id, "obj", new THREE.Vector3(o.ex, objY(o), o.ez), born);
+        placeRoom(o.room);
         addLink(o.id, "room:" + o.room);
         // 같은 방 안에서 가까운 물체끼리 '옆에 있음' 관계
         for (const p of objects) if (p !== o && p.seen && p.room === o.room && Math.hypot(p.x - o.x, p.z - o.z) < 1.5) addLink(o.id, p.id);
@@ -829,10 +860,10 @@
         for (const k of links) {
           const [a, b] = k.split("|");
           if (!nodes[a] || !nodes[b]) continue;
-          e.push(nodePos(a), nodePos(b));
+          e.push(nodes[a].mesh.position.clone(), nodes[b].mesh.position.clone());
         }
         const d = [];
-        for (const o of objects) if (o.seen) d.push(new THREE.Vector3(o.x, objY(o), o.z), new THREE.Vector3(o.x, o.box.max.y + 0.03, o.z));
+        for (const o of objects) if (o.seen) d.push(nodes[o.id].mesh.position.clone(), new THREE.Vector3(o.x, o.box.max.y + 0.03, o.z));
         if (edges) { graph.remove(edges); edges.geometry.dispose(); }
         if (drops) { graph.remove(drops); drops.geometry.dispose(); }
         edges = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(e), edgeMat);
@@ -1088,7 +1119,8 @@
       }
 
       /* =========================================================
-         11. 공간 그래프: 위에서 본 좌표 평면에 노드가 하나씩 추가됨
+         11. 공간 그래프: 좌표 평면 위에 노드가 하나씩 추가되고,
+             다시 볼수록 추정 위치가 실제 위치로 옮겨감 (원 = 불확실성)
              표시 좌표 (x, y) = (x, -z), 단위 m
          ========================================================= */
       const svg = document.getElementById("sg"), logEl = document.getElementById("log"), gstat = document.getElementById("gstat");
@@ -1096,10 +1128,10 @@
       const mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
       const fmt = (v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1).replace("-", "−");
       const xy = (x, z) => `(${fmt(x)}, ${fmt(-z)})`;
-      let G = null, drawnNodes = new Set(), drawnLinks = new Set(), boxes = [], logCount = 0;
+      let G = null, items = {}, gEdges = [], drawnLinks = new Set(), boxes = [], logCount = 0;
 
       function setupGraph() {
-        const w = svg.clientWidth || 400, h = Math.round(w * 0.68);
+        const w = svg.clientWidth || 400, h = Math.round(w * 0.7);
         svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.style.height = h + "px";
         svg.innerHTML = "";
         const L = 30, B = 22, T = 14, Rr = 14;
@@ -1115,78 +1147,128 @@
         mk("text", { class: "axis", x: X(-6.2) + 4, y: Y(-4.2) - 3, "text-anchor": "start" }, grid).textContent = "y";
         for (const wl of walls) mk("line", { class: "wall", x1: X(wl.x1), y1: Y(wl.z1), x2: X(wl.x2), y2: Y(wl.z2) }, grid);
         const fov = mk("path", { class: "fov" }, svg);
-        const eL = mk("g", {}, svg), nL = mk("g", {}, svg), tL = mk("g", {}, svg);
-        const rob = mk("path", { class: "robot", d: "M7 0 L-5 -5 L-3 0 L-5 5 Z" }, svg);
-        G = { w, h, X, Y, sc, eL, nL, tL, fov, rob };
-        drawnNodes = new Set(); drawnLinks = new Set(); boxes = [];
+        const uL = mk("g", {}, svg), eL = mk("g", {}, svg), nL = mk("g", {}, svg), tL = mk("g", {}, svg);
+        const rob = mk("path", { class: "robot", d: "M8 0 L-5 -5.5 L-3 0 L-5 5.5 Z" }, svg);
+        G = { w, h, X, Y, sc, uL, eL, nL, tL, fov, rob };
+        items = {}; gEdges = []; drawnLinks = new Set(); boxes = [];
         syncGraph(false);
       }
 
-      // 이름표를 겹치지 않게 놓을 자리 찾기
       function placeLabel(px, py, text, size, r) {
         const tw = text.length * size * 0.56, th = size + 2;
-        const cands = [[px + r + 3, py + size * 0.35, "start"], [px - r - 3, py + size * 0.35, "end"], [px, py - r - 4, "middle"], [px, py + r + size + 1, "middle"],
-                       [px + r + 2, py - r - 2, "start"], [px - r - 2, py - r - 2, "end"], [px + r + 2, py + r + size, "start"], [px - r - 2, py + r + size, "end"]];
-        for (const [tx, ty, anchor] of cands) {
+        const cands = [[r + 4, size * 0.35, "start"], [-r - 4, size * 0.35, "end"], [0, -r - 5, "middle"], [0, r + size + 2, "middle"],
+                       [r + 3, -r - 2, "start"], [-r - 3, -r - 2, "end"], [r + 3, r + size, "start"], [-r - 3, r + size, "end"]];
+        for (const [dx, dy, anchor] of cands) {
+          const tx = px + dx, ty = py + dy;
           const x0 = anchor === "start" ? tx : anchor === "end" ? tx - tw : tx - tw / 2;
           const bx = { x0: x0 - 1, y0: ty - size, x1: x0 + tw + 1, y1: ty - size + th };
           if (bx.x0 < 0 || bx.x1 > G.w || bx.y0 < 0 || bx.y1 > G.h - 18) continue;
           if (boxes.some((o) => !(bx.x1 < o.x0 || bx.x0 > o.x1 || bx.y1 < o.y0 || bx.y0 > o.y1))) continue;
           boxes.push(bx);
-          return { x: tx, y: ty, anchor };
+          return { dx, dy, anchor };
         }
         return null;
       }
 
-      function addLog(name, kind, pos) {
+      function addLog(name, kind, pos, sig) {
         logCount++;
         const li = document.createElement("li");
         li.className = "fresh";
-        li.innerHTML = `<span class="n">${logCount}</span><span><b>${name}</b>${kind === "room" ? " (place)" : ""}<span class="xy">at ${xy(pos.x, pos.z)} m</span></span>`;
+        li.innerHTML = `<span class="n">${logCount}</span><span><b>${name}</b>${kind === "room" ? " (place)" : ""}<span class="xy">at ${xy(pos.x, pos.z)} m${sig ? " ±" + sig.toFixed(1) : ""}</span></span>`;
         logEl.prepend(li);
         while (logEl.children.length > 6) logEl.lastChild.remove();
-        setTimeout(() => li.classList.remove("fresh"), 1800);
+        setTimeout(() => li.classList.remove("fresh"), 2200);
       }
 
       function syncGraph(animate) {
         if (!G) return;
         const { X, Y } = G;
-        // 장소 먼저, 그다음 물체 (기억된 순서대로)
-        const order = Object.keys(nodes).sort((a, b) => (nodes[a].kind === "room") - (nodes[b].kind === "room") ? ((nodes[b].kind === "room") - (nodes[a].kind === "room")) : nodes[a].born - nodes[b].born);
+        const order = Object.keys(nodes).sort((a, b) => ((nodes[b].kind === "room") - (nodes[a].kind === "room")) || (nodes[a].born - nodes[b].born));
         for (const id of order) {
-          if (drawnNodes.has(id)) continue;
-          drawnNodes.add(id);
-          const n = nodes[id], isRoom = n.kind === "room";
+          if (items[id]) continue;
+          const n = nodes[id], isRoom = n.kind === "room", o = isRoom ? null : byId[id];
           const px = X(n.pos.x), py = Y(n.pos.z), anim = animate && n.born > 0 && !reduce;
-          if (anim) mk("circle", { class: "ring", cx: px, cy: py, r: isRoom ? 7 : 4 }, G.nL);
-          const shape = isRoom
-            ? mk("rect", { class: "p" + (anim ? " born" : ""), x: px - 5, y: py - 5, width: 10, height: 10 }, G.nL)
-            : mk("circle", { class: "o" + (anim ? " born" : ""), cx: px, cy: py, r: 3.6 }, G.nL);
-          const name = isRoom ? ROOMS[id.slice(5)].name : byId[id].cls;
-          mk("title", {}, shape).textContent = `${name} ${xy(n.pos.x, n.pos.z)} m`;
-          boxes.push({ x0: px - 5, y0: py - 5, x1: px + 5, y1: py + 5 });
-          const at = placeLabel(px, py, isRoom ? name + " " + xy(n.pos.x, n.pos.z) : name, isRoom ? 12 : 10.5, isRoom ? 6 : 4);
-          if (at) {
-            const t = mk("text", { class: (isRoom ? "plbl" : "lbl") + (anim ? " born-t" : ""), x: at.x, y: at.y, "text-anchor": at.anchor }, G.tL);
-            t.textContent = name;
-            if (isRoom) { const s2 = mk("tspan", { class: "pxy", dx: 4 }, t); s2.textContent = xy(n.pos.x, n.pos.z); }
+          const it = { id, isRoom, o, dx: n.pos.x, dz: n.pos.z };
+          if (!isRoom) it.unc = mk("circle", { class: "unc", cx: px, cy: py, r: o.sig * G.sc }, G.uL);
+          if (anim) it.ring = mk("circle", { class: "ring", cx: px, cy: py, r: isRoom ? 8 : 5 }, G.nL);
+          it.shape = isRoom
+            ? mk("rect", { class: "p" + (anim ? " born" : ""), x: px - 5.5, y: py - 5.5, width: 11, height: 11 }, G.nL)
+            : mk("circle", { class: "o" + (anim ? " born" : ""), cx: px, cy: py, r: 4.2 }, G.nL);
+          const name = isRoom ? ROOMS[id.slice(5)].name : o.cls;
+          it.title = mk("title", {}, it.shape);
+          boxes.push({ x0: px - 6, y0: py - 6, x1: px + 6, y1: py + 6 });
+          const at = placeLabel(px, py, isRoom ? name + " (−0.0, −0.0)" : name, isRoom ? 12 : 11, isRoom ? 6.5 : 5);
+          it.lab = at || { dx: 6, dy: 4, anchor: "start" };
+          {
+            it.text = mk("text", { class: (isRoom ? "plbl" : "lbl") + (anim ? " born-t" : ""), x: px + it.lab.dx, y: py + it.lab.dy, "text-anchor": it.lab.anchor }, G.tL);
+            if (!at) it.text.style.display = "none";
+            it.text.appendChild(document.createTextNode(name));
+            if (isRoom) { it.xyEl = mk("tspan", { class: "pxy", dx: 4 }, it.text); }
           }
-          if (animate && n.born > 0) addLog(name, n.kind, n.pos);
+          items[id] = it;
+          if (animate && n.born > 0) addLog(name, n.kind, n.pos, isRoom ? 0 : o.sig);
         }
         for (const k of links) {
           if (drawnLinks.has(k)) continue;
           const [a, b] = k.split("|");
-          if (!nodes[a] || !nodes[b]) continue;
+          if (!items[a] || !items[b]) continue;
           drawnLinks.add(k);
           const isPlace = a.startsWith("room:") && b.startsWith("room:");
-          const x1 = X(nodes[a].pos.x), y1 = Y(nodes[a].pos.z), x2 = X(nodes[b].pos.x), y2 = Y(nodes[b].pos.z);
-          const len = Math.hypot(x2 - x1, y2 - y1);
-          const l = mk("line", { class: (isPlace ? "e-place" : "e-obj") + (animate && !reduce ? " e-anim" : ""), x1, y1, x2, y2 }, G.eL);
-          if (animate && !reduce) { l.style.strokeDasharray = len; l.style.setProperty("--len", len); }
+          const el = mk("line", { class: isPlace ? "e-place" : "e-obj" }, G.eL);
+          gEdges.push({ el, a, b, born: animate && !reduce ? time : -10 });
         }
-        let nObj = 0, nPlace = 0;
-        for (const id in nodes) nodes[id].kind === "room" ? nPlace++ : nObj++;
-        gstat.textContent = `${nPlace} places, ${nObj} objects, ${travelled.toFixed(0)} m path`;
+        moveGraph(1);
+      }
+
+      // 노드가 움직이니 이름표 자리를 주기적으로 다시 잡음 (장소 → 먼저 본 물체 순)
+      function relayoutLabels() {
+        if (!G) return;
+        const { X, Y } = G;
+        boxes = [];
+        const list = Object.values(items).sort((a, b) => (b.isRoom - a.isRoom) || (nodes[a.id].born - nodes[b.id].born));
+        for (const it of list) { const px = X(it.dx), py = Y(it.dz); boxes.push({ x0: px - 6, y0: py - 6, x1: px + 6, y1: py + 6 }); }
+        for (const it of list) {
+          if (!it.text) continue;
+          const px = X(it.dx), py = Y(it.dz);
+          const name = it.isRoom ? ROOMS[it.id.slice(5)].name + " " + xy(it.dx, it.dz) : it.o.cls;
+          const at = placeLabel(px, py, name, it.isRoom ? 12 : 11, it.isRoom ? 6.5 : 5);
+          if (at) { it.lab = at; it.text.style.display = ""; it.text.setAttribute("text-anchor", at.anchor); }
+          else it.text.style.display = "none";
+        }
+      }
+
+      // 표시 위치를 추정 위치 쪽으로 부드럽게 옮김
+      function moveGraph(k) {
+        if (!G) return;
+        const { X, Y, sc } = G;
+        let sum = 0, cnt = 0, nObj = 0, nPlace = 0;
+        for (const id in items) {
+          const it = items[id], n = nodes[id];
+          it.dx += (n.pos.x - it.dx) * k; it.dz += (n.pos.z - it.dz) * k;
+          const px = X(it.dx), py = Y(it.dz);
+          if (it.isRoom) { it.shape.setAttribute("x", px - 5.5); it.shape.setAttribute("y", py - 5.5); nPlace++; }
+          else {
+            it.shape.setAttribute("cx", px); it.shape.setAttribute("cy", py);
+            it.unc.setAttribute("cx", px); it.unc.setAttribute("cy", py); it.unc.setAttribute("r", Math.max(2, it.o.sig * sc).toFixed(1));
+            sum += it.o.sig; cnt++; nObj++;
+          }
+          if (it.ring) { it.ring.setAttribute("cx", px); it.ring.setAttribute("cy", py); }
+          if (it.text) { it.text.setAttribute("x", px + it.lab.dx); it.text.setAttribute("y", py + it.lab.dy); }
+          const label = `${xy(it.dx, it.dz)}`;
+          if (it.xyEl && it.xyEl.textContent !== label) it.xyEl.textContent = label;
+          it.title.textContent = it.isRoom ? `${ROOMS[id.slice(5)].name} ${label} m` : `${it.o.cls} ${label} m, ±${it.o.sig.toFixed(2)} m after ${it.o.n} views`;
+        }
+        for (const e of gEdges) {
+          const A = items[e.a], Bn = items[e.b];
+          const x1 = X(A.dx), y1 = Y(A.dz), x2 = X(Bn.dx), y2 = Y(Bn.dz);
+          e.el.setAttribute("x1", x1); e.el.setAttribute("y1", y1); e.el.setAttribute("x2", x2); e.el.setAttribute("y2", y2);
+          if (e.born > 0) {                                // 새 엣지는 그려지듯이
+            const p = Math.min(1, (time - e.born) / 0.7), len = Math.hypot(x2 - x1, y2 - y1);
+            e.el.style.strokeDasharray = len; e.el.style.strokeDashoffset = len * (1 - p);
+            if (p >= 1) { e.born = -10; e.el.style.strokeDasharray = ""; e.el.style.strokeDashoffset = ""; }
+          }
+        }
+        gstat.textContent = `${nPlace} places, ${nObj} objects, mean ±${cnt ? (sum / cnt).toFixed(2) : "0.00"} m, ${travelled.toFixed(0)} m path`;
       }
 
       function syncRobot() {
@@ -1219,7 +1301,7 @@
       /* =========================================================
          12. 시작
          ========================================================= */
-      let time = 0, last = performance.now(), saveAt = 0;
+      let time = 0, last = performance.now(), saveAt = 0, edgesAt = 0, labelsAt = 0;
       const proj = new THREE.Vector3();
       const roomOfHash = () => { const h = location.hash.slice(1); return ROOMS[h] && h !== "hall" ? h : "about"; };
 
@@ -1259,9 +1341,13 @@
         for (const o of objects) {
           const v = visible(o);
           if (perceiving && !o.seen && v) observe(o, time);
+          else if (perceiving && o.seen && v && time - o.lastObs > 0.4 && o.n < 60) { o.lastObs = time; refine(o); }
           o.det.visible = perceiving && v && !o.walkable;
         }
-        if (graphDirty) { rebuildGraph(); syncGraph(true); }
+        if (graphDirty) syncGraph(true);
+        moveGraph(Math.min(1, dt * 3));
+        if (time - labelsAt > 0.8) { relayoutLabels(); labelsAt = time; }
+        if (time - edgesAt > 0.1) { rebuildGraph(); edgesAt = time; }
         syncRobot();
         syncTrail();
 
@@ -1275,6 +1361,7 @@
           const n = nodes[id], age = time - n.born;
           const s = reduce ? 1 : Math.min(1, age / 0.35);
           n.mesh.scale.setScalar(0.001 + s * (1 + 0.5 * Math.sin(Math.min(1, age / 0.35) * Math.PI)));
+          n.mesh.position.lerp(n.pos, Math.min(1, dt * 3));
           n.mesh.material.color.copy(SIG).lerp(INK, Math.min(1, Math.max(0, (age - 0.4) / 1.2)));
         }
 
