@@ -35,7 +35,7 @@
     #world { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 
     /* ---------- 이름 + 한 줄 + 메뉴 ---------- */
-    .top { position: fixed; top: 0; left: 0; padding: 2.5rem; max-width: 30rem; }
+    .top { position: fixed; top: 0; left: 0; padding: 2.5rem; max-width: 34rem; z-index: 3; }
     h1 {
       margin: 0;
       font-size: clamp(2.1rem, 4.6vw, 3.4rem);
@@ -64,10 +64,21 @@
     .node.on { display: block; }
     button.node:hover { background: var(--signal); }
 
+    /* ---------- 메인 화면의 검출 라벨 ---------- */
+    .tag {
+      position: fixed; left: 0; top: 0;
+      display: none;
+      background: var(--signal); color: #fff;
+      font-size: 0.75rem; line-height: 1.35; padding: 0.05rem 0.35rem;
+      white-space: nowrap; font-variant-numeric: tabular-nums;
+      pointer-events: none;
+      will-change: transform;
+    }
+
     /* ---------- 로봇 카메라 화면 ---------- */
     .cam {
       position: fixed; right: 2.5rem; bottom: 5.25rem;
-      width: 18rem; height: 11.25rem;
+      width: 20rem; height: 12.5rem;
       outline: 1px solid var(--ink);
       overflow: hidden;
       pointer-events: none;
@@ -81,24 +92,53 @@
       white-space: nowrap; font-variant-numeric: tabular-nums;
     }
 
-    /* ---------- 방 내용 패널 ---------- */
+    /* ---------- 방 내용: 도착하면 아래에서 올라오는 큰 시트 ---------- */
     .panel {
-      position: fixed; left: 2.5rem; bottom: 2.5rem;
-      width: min(26rem, calc(100% - 5rem));
+      position: fixed; left: 0; right: 0; bottom: 0; top: 40vh;
+      z-index: 2;
       background: var(--bg);
-      border-top: 2px solid var(--ink);
-      padding: 1.1rem 0 0;
+      border-top: 3px solid var(--ink);
+      overflow-y: auto;
+      padding: 2.75rem 2.5rem 4rem;
+      font-size: 1.1875rem; line-height: 1.55;
+      transform: translateY(105%);
+      visibility: hidden;
+      transition: transform 0.5s cubic-bezier(0.4, 0, 1, 1), visibility 0s 0.5s;
     }
-    .panel[hidden] { display: none; }
-    .panel h2 { margin: 0 0 0.6rem; font-size: 1.25rem; font-weight: 700; font-stretch: 110%; font-variation-settings: "wdth" 110; }
-    .panel p { margin: 0 0 0.75rem; }
-    .panel ul { list-style: none; margin: 0 0 0.75rem; padding: 0; }
-    .panel li { margin-bottom: 0.7rem; }
-    .panel li a { font-weight: 600; text-decoration: none; display: block; line-height: 1.35; }
-    .panel li a:hover { text-decoration: underline; }
-    .panel li span { color: var(--muted); font-size: 0.875rem; }
-    .panel .close { position: absolute; top: 1.1rem; right: 0; color: var(--muted); font-size: 0.875rem; }
+    body.room-open .panel {
+      transform: none; visibility: visible;
+      transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.12s, visibility 0s;
+    }
+    .panel-inner { max-width: 62rem; position: relative; }
+    .panel h2 {
+      margin: 0 0 1.75rem;
+      font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1; font-weight: 750;
+      font-stretch: 125%; font-variation-settings: "wdth" 125; letter-spacing: -0.02em;
+    }
+    .panel p { margin: 0 0 1.1rem; max-width: 40rem; font-size: 1.3125rem; }
+    .panel ul { list-style: none; margin: 0 0 1.75rem; padding: 0; border-top: 1px solid #C2C4BD; }
+    .panel li {
+      display: grid; grid-template-columns: 9rem 1fr; gap: 1.5rem; align-items: baseline;
+      padding: 1.25rem 0; border-bottom: 1px solid #C2C4BD;
+    }
+    .panel li span { grid-row: 1; grid-column: 1; color: var(--muted); font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
+    .panel li a { grid-row: 1; grid-column: 2; font-weight: 650; font-size: 1.625rem; line-height: 1.25; text-decoration: none; }
+    .panel li a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+    .panel .links-big { display: flex; flex-wrap: wrap; gap: 0.6rem 2rem; font-weight: 650; font-size: 1.625rem; }
+    .panel .close { position: absolute; top: 0.4rem; right: 0; color: var(--muted); font-size: 1.0625rem; }
     .panel .close:hover { color: var(--ink); }
+    /* 내용이 위에서부터 차례로 올라옴 */
+    body.room-open .room:not([hidden]) .rise {
+      animation: rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: calc(0.3s + var(--i, 0) * 70ms);
+    }
+    @keyframes rise { from { opacity: 0; transform: translateY(1.5rem); } to { opacity: 1; transform: none; } }
+    body.room-open .cam, body.room-open .cam-caption, body.room-open .status, body.room-open .tag { opacity: 0; pointer-events: none; }
+    .cam, .cam-caption, .status { transition: opacity 0.3s; }
+    @media (prefers-reduced-motion: reduce) {
+      .panel, body.room-open .panel { transition: none; }
+      body.room-open .room:not([hidden]) .rise { animation: none; }
+    }
     .room[hidden] { display: none; }
 
     /* ---------- 로봇 상태 ---------- */
@@ -117,8 +157,14 @@
       .cam-caption { display: none; }
       .bb span { font-size: 0.5625rem; }
       .status { left: 1.5rem; right: 1rem; bottom: 1rem; justify-content: space-between; font-size: 0.8125rem; }
-      .panel { left: 0; right: 0; bottom: 0; width: auto; padding: 1.1rem 1.5rem 1.5rem; max-height: 60vh; overflow: auto; z-index: 2; }
-      .panel .close { right: 1.5rem; }
+      .panel { top: 46vh; padding: 1.75rem 1.5rem 3rem; }
+      .panel h2 { font-size: 2.25rem; margin-bottom: 1.1rem; }
+      .panel p { font-size: 1.125rem; }
+      .panel li { grid-template-columns: 1fr; gap: 0.3rem; padding: 1rem 0; }
+      .panel li span { grid-row: 2; grid-column: 1; font-size: 0.9375rem; }
+      .panel li a { grid-column: 1; font-size: 1.25rem; }
+      .panel .links-big { font-size: 1.25rem; gap: 0.5rem 1.5rem; }
+      .tag { font-size: 0.625rem; }
     }
 
     .no-webgl #world, .no-webgl .status, .no-webgl .cam, .no-webgl .cam-caption { display: none; }
@@ -136,6 +182,7 @@
       <a href="#papers" data-room="papers">Papers</a>
       <a href="#contact" data-room="contact">Contact</a>
     </nav>
+
   </header>
 
   <!-- 메모리 그래프의 장소 노드 (클릭하면 그 방으로) -->
@@ -144,37 +191,40 @@
   <button class="node" data-room="contact" data-node="contact">Contact</button>
   <span class="node" data-node="hall">Hall</span>
 
-  <div class="cam" id="cam" aria-hidden="true"></div>
-  <div class="cam-caption" aria-hidden="true">Robot camera</div>
-
-  <section class="panel" id="panel" hidden aria-live="polite">
+  <section class="panel" id="panel" aria-live="polite">
+    <div class="panel-inner">
     <button class="close" id="close">Close</button>
 
     <!-- ✏️ About -->
     <div class="room" data-room="about" hidden>
-      <h2>About</h2>
-      <p>PhD student at the Robot Learning Lab, Your University, advised by Prof. Jane Doe.</p>
-      <p>I work on visual spatial memory for robots: turning what a camera sees into a map of objects and places the robot can come back to.</p>
+      <h2 class="rise">About</h2>
+      <p class="rise">PhD student at the Robot Learning Lab, Your University, advised by Prof. Jane Doe.</p>
+      <p class="rise">I work on visual spatial memory for robots: turning what a camera sees into a map of objects and places the robot can come back to.</p>
     </div>
 
     <!-- ✏️ Papers: 3개만, 나머지는 Scholar로 -->
     <div class="room" data-room="papers" hidden>
-      <h2>Papers</h2>
+      <h2 class="rise">Papers</h2>
       <ul>
-        <li><a href="#">Remember Where You Put It: Persistent Object Memory for Mobile Manipulation</a><span>CoRL 2026</span></li>
-        <li><a href="#">Open-Vocabulary 3D Scene Graphs from a Single RGB Camera</a><span>ICRA 2026</span></li>
-        <li><a href="#">Look, Then Ask: Active Perception for Embodied Question Answering</a><span>RSS 2025</span></li>
+        <li class="rise"><a href="#">Remember Where You Put It: Persistent Object Memory for Mobile Manipulation</a><span>CoRL 2026</span></li>
+        <li class="rise"><a href="#">Open-Vocabulary 3D Scene Graphs from a Single RGB Camera</a><span>ICRA 2026</span></li>
+        <li class="rise"><a href="#">Look, Then Ask: Active Perception for Embodied Question Answering</a><span>RSS 2025</span></li>
       </ul>
-      <p><a href="https://scholar.google.com/">All papers on Google Scholar</a></p>
+      <p class="rise"><a href="https://scholar.google.com/">All papers on Google Scholar</a></p>
     </div>
 
     <!-- ✏️ Contact -->
     <div class="room" data-room="contact" hidden>
-      <h2>Contact</h2>
-      <p><a href="mailto:you@example.com">you@example.com</a></p>
-      <p><a href="https://github.com/">GitHub</a>&ensp; <a href="https://scholar.google.com/">Scholar</a>&ensp; <a href="https://x.com/">X</a>&ensp; <a href="cv.pdf">CV</a></p>
+      <h2 class="rise">Contact</h2>
+      <p class="links-big rise"><a href="mailto:you@example.com">you@example.com</a></p>
+      <p class="links-big rise"><a href="https://github.com/">GitHub</a> <a href="https://scholar.google.com/">Scholar</a> <a href="https://x.com/">X</a> <a href="cv.pdf">CV</a></p>
+    </div>
     </div>
   </section>
+
+  <div class="cam" id="cam" aria-hidden="true"></div>
+  <div class="cam-caption" aria-hidden="true">Robot camera</div>
+
 
   <div class="status">
     <p id="status">Waking up…</p>
@@ -186,12 +236,16 @@
     (function () {
       var panel = document.getElementById("panel");
       window.openRoom = function (id) {
-        panel.hidden = false;
-        panel.querySelectorAll(".room").forEach(function (r) { r.hidden = r.dataset.room !== id; });
+        document.body.classList.add("room-open");
+        panel.scrollTop = 0;
+        panel.querySelectorAll(".room").forEach(function (r) {
+          r.hidden = r.dataset.room !== id;
+          r.querySelectorAll(".rise").forEach(function (el, i) { el.style.setProperty("--i", i); });
+        });
         document.querySelectorAll("nav a").forEach(function (a) { a.setAttribute("aria-current", a.dataset.room === id); });
       };
       window.closeRoom = function () {
-        panel.hidden = true;
+        document.body.classList.remove("room-open");
         document.querySelectorAll("nav a").forEach(function (a) { a.setAttribute("aria-current", "false"); });
         if (location.hash) history.replaceState(null, "", location.pathname);
       };
@@ -284,10 +338,10 @@
       const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
       const C = (rt, rb, h, s = 20) => new THREE.CylinderGeometry(rt, rb, h, s);
       const WOOD = "#A97C55", DARK = "#3B3E3A", FABRIC = "#60748F", GREEN = "#55804D", WHITE = "#F3F3EE", METAL = "#8E918B";
-      function part(g, geo, color, x, y, z, ry = 0) {
+      function part(g, geo, color, x, y, z, ry = 0, rx = 0, rz = 0) {
         const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: UNSEEN.clone() }));
         m.userData.real = new THREE.Color(color);
-        m.position.set(x, y, z); m.rotation.y = ry;
+        m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
         m.castShadow = m.receiveShadow = true;
         g.add(m); return m;
       }
@@ -298,6 +352,7 @@
         },
         chair(g) {
           part(g, B(0.44, 0.05, 0.44), WOOD, 0, 0.45, 0);
+          part(g, B(0.38, 0.04, 0.38), "#6E6A8F", 0, 0.495, 0.01);
           for (const sx of [-1, 1]) for (const sz of [-1, 1]) part(g, B(0.04, 0.43, 0.04), WOOD, sx * 0.19, 0.215, sz * 0.19);
           part(g, B(0.44, 0.42, 0.04), WOOD, 0, 0.68, -0.2);
         },
@@ -309,15 +364,98 @@
         },
         desk(g) {
           make.table(g, 1.4, 0.7, 0.75);
-          part(g, B(0.06, 0.12, 0.06), DARK, 0, 0.81, -0.18);
-          part(g, B(0.64, 0.38, 0.03), DARK, 0, 1.06, -0.18);
-          part(g, B(0.42, 0.02, 0.14), WHITE, 0, 0.76, 0.1);
-          part(g, B(0.08, 0.02, 0.1), WHITE, 0.32, 0.76, 0.12);
+          part(g, B(0.4, 0.66, 0.6), WOOD, 0.45, 0.33, 0);                     // 서랍장
+          part(g, B(0.3, 0.015, 0.01), METAL, 0.45, 0.45, 0.305);
+          part(g, B(0.3, 0.015, 0.01), METAL, 0.45, 0.22, 0.305);
+          part(g, B(0.06, 0.12, 0.06), DARK, -0.1, 0.81, -0.18);
+          part(g, B(0.64, 0.38, 0.03), DARK, -0.1, 1.06, -0.18);
+          part(g, B(0.6, 0.34, 0.005), "#4C6FB8", -0.1, 1.06, -0.163);        // 화면
+          part(g, B(0.42, 0.02, 0.14), WHITE, -0.1, 0.76, 0.1);
+          part(g, B(0.08, 0.02, 0.1), WHITE, 0.22, 0.76, 0.12);
+          part(g, C(0.04, 0.035, 0.09), "#C9573F", 0.5, 0.8, 0.12);           // 머그
+          part(g, C(0.07, 0.07, 0.02), DARK, -0.55, 0.76, -0.15);              // 스탠드
+          part(g, B(0.02, 0.36, 0.02), DARK, -0.55, 0.93, -0.12, 0, 0.25);
+          part(g, C(0.03, 0.08, 0.09), WHITE, -0.55, 1.1, -0.02, 0, 0.9);
         },
-        sofa(g, w, d, color = FABRIC) {
-          part(g, B(w, 0.42, d), color, 0, 0.21, 0);
+        laptopDesk(g) {
+          make.table(g, 1.0, 0.6, 0.74);
+          part(g, B(0.34, 0.02, 0.24), METAL, 0, 0.75, 0.05);
+          part(g, B(0.34, 0.23, 0.012), METAL, 0, 0.86, -0.08, 0, -0.25);
+          part(g, B(0.3, 0.19, 0.004), "#3B4E6E", 0, 0.862, -0.072, 0, -0.25);
+          part(g, B(0.2, 0.05, 0.28), WHITE, 0.33, 0.765, 0.0, 0.3);
+        },
+        whiteboard(g) {
+          for (const s of [-1, 1]) part(g, B(0.04, 1.7, 0.04), METAL, s * 0.62, 0.85, 0);
+          for (const s of [-1, 1]) part(g, B(0.04, 0.04, 0.5), METAL, s * 0.62, 0.03, 0);
+          part(g, B(1.3, 0.85, 0.03), WHITE, 0, 1.22, 0);
+          part(g, B(1.34, 0.03, 0.05), METAL, 0, 0.8, 0.02);
+          part(g, B(0.5, 0.015, 0.005), "#2D4BF0", -0.25, 1.42, 0.017, 0, 0, 0.1);
+          part(g, B(0.35, 0.015, 0.005), DARK, -0.3, 1.3, 0.017);
+          part(g, B(0.3, 0.3, 0.005), "#C9573F", 0.3, 1.25, 0.017, 0, 0, 0.785);
+        },
+        globe(g) {
+          part(g, C(0.08, 0.1, 0.03), DARK, 0, 0.015, 0);
+          part(g, C(0.012, 0.012, 0.12), DARK, 0, 0.08, 0);
+          part(g, new THREE.SphereGeometry(0.13, 20, 14), "#4C7DA8", 0, 0.27, 0);
+          part(g, new THREE.TorusGeometry(0.15, 0.008, 6, 30), METAL, 0, 0.27, 0, H, 0, 0.4);
+        },
+        stool(g) {
+          part(g, C(0.19, 0.19, 0.05), WOOD, 0, 0.62, 0);
+          for (let k = 0; k < 3; k++) { const a = k * 2.094; part(g, B(0.03, 0.62, 0.03), WOOD, Math.cos(a) * 0.12, 0.3, Math.sin(a) * 0.12, 0, Math.sin(a) * 0.12, -Math.cos(a) * 0.12); }
+          part(g, new THREE.TorusGeometry(0.13, 0.012, 6, 24), WOOD, 0, 0.25, 0, 0, H);
+        },
+        printer(g) {
+          make.cabinet(g, 0.6, 0.7, 0.45, "#8E918B");
+          part(g, B(0.46, 0.22, 0.36), WHITE, 0, 0.81, 0);
+          part(g, B(0.3, 0.01, 0.2), WHITE, 0, 0.93, 0.05, 0, -0.2);
+        },
+        bookStack(g) {
+          const cols = ["#3E5C8A", "#8A3E3E", "#D8C9A3", "#3E6B57"];
+          let y = 0;
+          for (let i = 0; i < 6; i++) { const h = 0.05 + rnd() * 0.04; part(g, B(0.3 - rnd() * 0.06, h, 0.22), cols[i % 4], (rnd() - 0.5) * 0.04, y + h / 2, 0, (rnd() - 0.5) * 0.4); y += h; }
+        },
+        mirror(g) {
+          part(g, B(0.56, 1.7, 0.05), WOOD, 0, 0.85, 0);
+          part(g, B(0.46, 1.58, 0.01), "#C9D6DE", 0, 0.87, 0.03);
+          part(g, B(0.04, 0.04, 0.4), WOOD, 0, 0.02, -0.15);
+        },
+        shoeRack(g) {
+          for (const s of [-1, 1]) part(g, B(0.03, 0.5, 0.32), WOOD, s * 0.4, 0.25, 0);
+          for (const y of [0.05, 0.27, 0.49]) part(g, B(0.8, 0.02, 0.32), WOOD, 0, y, 0);
+          const sc = ["#2E2E2E", "#C9573F", WHITE, "#3E5C8A"];
+          for (let k = 0; k < 4; k++) for (const sh of [-0.05, 0.05]) part(g, B(0.08, 0.08, 0.26), sc[k], -0.28 + k * 0.19 + sh, k % 2 ? 0.32 : 0.1, 0);
+        },
+        console(g) {
+          make.table(g, 1.0, 0.3, 0.8, DARK);
+          part(g, C(0.06, 0.09, 0.28), "#B8C4C9", -0.25, 0.94, 0);
+          part(g, new THREE.IcosahedronGeometry(0.1, 0), GREEN, -0.25, 1.12, 0);
+          part(g, B(0.22, 0.03, 0.14), "#D8C9A3", 0.2, 0.815, 0);
+        },
+        dock(g) {
+          part(g, B(0.56, 0.06, 0.4), DARK, 0, 0.03, 0);
+          part(g, B(0.56, 0.36, 0.08), DARK, 0, 0.21, 0.16);
+          part(g, B(0.3, 0.03, 0.01), "#2D4BF0", 0, 0.3, 0.115);
+        },
+        bin(g) { part(g, C(0.15, 0.12, 0.38), METAL, 0, 0.19, 0); },
+        roundSide(g, withMug) {
+          part(g, C(0.26, 0.26, 0.03), WOOD, 0, 0.55, 0);
+          part(g, C(0.025, 0.025, 0.54), DARK, 0, 0.27, 0);
+          part(g, C(0.18, 0.2, 0.03), DARK, 0, 0.015, 0);
+          if (withMug) { part(g, C(0.045, 0.04, 0.1), WHITE, 0.08, 0.615, 0.03); part(g, B(0.18, 0.02, 0.24), "#3E5C8A", -0.06, 0.575, -0.02, 0.3); }
+        },
+        coffeeTable(g) {
+          make.table(g, 1.0, 0.55, 0.42, DARK);
+          part(g, B(0.9, 0.02, 0.45), WOOD, 0, 0.12, 0);
+          part(g, B(0.24, 0.03, 0.3), "#D8C9A3", 0.2, 0.435, 0, 0.2);
+          part(g, C(0.05, 0.04, 0.1), WHITE, -0.25, 0.47, 0.05);
+        },
+        sofa(g, w, d, color = FABRIC, pillows = true) {
+          part(g, B(w, 0.3, d), color, 0, 0.15, 0);
+          const n = w > 1.2 ? 2 : 1, cw = (w - 0.32) / n;
+          for (let i = 0; i < n; i++) part(g, B(cw - 0.02, 0.13, d - 0.24), color, -w / 2 + 0.16 + cw * (i + 0.5), 0.36, 0.05);
           part(g, B(w, 0.45, 0.2), color, 0, 0.64, -d / 2 + 0.1);
-          for (const s of [-1, 1]) part(g, B(0.16, 0.62, d), color, s * (w / 2 - 0.08), 0.31, 0);
+          for (const s of [-1, 1]) part(g, B(0.16, 0.6, d), color, s * (w / 2 - 0.08), 0.3, 0);
+          if (pillows) part(g, B(0.34, 0.3, 0.1), "#D8C9A3", -w / 2 + 0.38, 0.6, -d / 2 + 0.26, 0, -0.25, 0.15);
         },
         bookshelf(g, w, h, d) {
           for (const s of [-1, 1]) part(g, B(0.03, h, d), WOOD, s * (w / 2 - 0.015), h / 2, 0);
@@ -357,9 +495,10 @@
           part(g, B(w, h, d), color, 0, h / 2, 0);
           part(g, B(w - 0.06, 0.015, 0.01), METAL, 0, h * 0.5, d / 2 + 0.006);
         },
-        bench(g, w, d) {
+        bench(g, w, d, bag) {
           part(g, B(w, 0.06, d), WOOD, 0, 0.45, 0);
           for (const s of [-1, 1]) part(g, B(0.05, 0.42, d), WOOD, s * (w / 2 - 0.08), 0.21, 0);
+          if (bag) { part(g, B(0.32, 0.38, 0.18), "#3E6B57", -w / 4, 0.67, 0, 0.2); part(g, B(0.2, 0.15, 0.05), "#3E6B57", -w / 4 + 0.02, 0.6, 0.1, 0.2); }
         },
         door(g) {
           part(g, B(1.1, 2.1, 0.08), DARK, 0, 1.05, 0);
@@ -378,39 +517,62 @@
         },
         readingTable(g) {
           make.table(g, 1.4, 0.8, 0.74);
-          part(g, B(0.24, 0.05, 0.32), WHITE, -0.3, 0.765, 0, 0.15);
-          part(g, B(0.22, 0.03, 0.3), WHITE, 0.25, 0.755, 0.05, -0.1);
+          part(g, B(0.24, 0.05, 0.32), WHITE, -0.35, 0.765, 0, 0.15);
+          part(g, B(0.22, 0.03, 0.3), WHITE, -0.05, 0.755, 0.08, -0.1);
+          part(g, B(0.42, 0.02, 0.28), "#8A3E3E", 0.15, 0.75, -0.1, 0.1);    // 펼친 책
+          part(g, B(0.2, 0.025, 0.27), WHITE, 0.05, 0.762, -0.1, 0.1, 0, -0.05);
+          part(g, B(0.2, 0.025, 0.27), WHITE, 0.25, 0.762, -0.08, 0.1, 0, 0.05);
         }
       };
 
       // [id, 방, 이름(감지 클래스), 신뢰도, x, z, 회전, 만들기, 밟고 지나갈 수 있음]
       const H = Math.PI / 2;
       const SPEC = [
+        // About: 서재
         ["desk", "about", "desk", 0.94, -4.4, -3.5, 0, (g) => make.desk(g)],
-        ["ochair", "about", "chair", 0.91, -4.4, -2.75, Math.PI, (g) => make.officeChair(g)],
-        ["lamp", "about", "lamp", 0.86, -5.6, -3.55, 0, (g) => make.floorLamp(g)],
-        ["plant1", "about", "plant", 0.89, -2.45, -3.55, 0, (g) => make.plant(g)],
-        ["sofa", "about", "sofa", 0.95, -5.55, -0.9, H, (g) => make.sofa(g, 1.6, 0.8)],
-        ["rug", "about", "rug", 0.78, -4.1, -0.9, 0, (g) => make.rug(g, 2.0, 1.4), true],
+        ["ochair", "about", "chair", 0.91, -4.55, -2.75, Math.PI, (g) => make.officeChair(g)],
+        ["lamp", "about", "lamp", 0.86, -5.65, -3.6, 0, (g) => make.floorLamp(g)],
+        ["bin", "about", "trash bin", 0.72, -3.35, -3.62, 0, (g) => make.bin(g)],
+        ["plant1", "about", "plant", 0.89, -2.4, -3.6, 0, (g) => make.plant(g)],
+        ["shelf3", "about", "bookshelf", 0.90, -2.24, -1.7, -H, (g) => make.bookshelf(g, 1.0, 1.25, 0.32)],
+        ["sofa", "about", "sofa", 0.95, -5.55, -0.9, H, (g) => make.sofa(g, 1.7, 0.8)],
+        ["ctable", "about", "coffee table", 0.83, -4.35, -0.85, H, (g) => make.coffeeTable(g)],
+        ["side1", "about", "side table", 0.76, -5.55, 0.3, 0, (g) => make.roundSide(g, true)],
+        ["rug", "about", "rug", 0.78, -4.3, -0.85, 0, (g) => make.rug(g, 2.1, 1.5), true],
 
+        // Papers: 도서관
         ["shelf1", "papers", "bookshelf", 0.97, -0.9, -3.78, 0, (g) => make.bookshelf(g, 1.6, 1.9, 0.38)],
         ["shelf2", "papers", "bookshelf", 0.93, 0.9, -3.78, 0, (g) => make.bookshelf(g, 1.6, 1.9, 0.38)],
         ["rtable", "papers", "table", 0.92, 0, -1.7, 0, (g) => make.readingTable(g)],
+        ["globe", "papers", "globe", 0.81, 0.5, -1.82, 0, (g) => { g.position.y = 0; make.globe(g); g.children.forEach((c) => c.position.y += 0.74); }],
         ["chair1", "papers", "chair", 0.88, -0.4, -1.05, Math.PI, (g) => make.chair(g)],
         ["chair2", "papers", "chair", 0.90, 0.4, -1.05, Math.PI, (g) => make.chair(g)],
-        ["armchair", "papers", "armchair", 0.84, 1.45, 0.75, -H, (g) => make.sofa(g, 0.9, 0.85, "#8C6D5A")],
+        ["board", "papers", "whiteboard", 0.95, 1.72, -2.85, -H, (g) => make.whiteboard(g)],
+        ["printer", "papers", "printer", 0.86, 1.62, -0.75, -H, (g) => make.printer(g)],
+        ["stack", "papers", "books", 0.74, -1.6, -3.5, 0, (g) => make.bookStack(g)],
+        ["stool", "papers", "stool", 0.79, -1.55, 0.95, 0, (g) => make.stool(g)],
+        ["armchair", "papers", "armchair", 0.84, 1.45, 0.75, -H, (g) => make.sofa(g, 0.9, 0.85, "#8C6D5A", false)],
 
+        // Contact: 현관
         ["door", "contact", "door", 0.96, 5.94, -1.5, -H, (g) => make.door(g)],
         ["rack", "contact", "coat rack", 0.81, 5.5, -3.5, 0, (g) => make.coatRack(g)],
         ["shoes", "contact", "cabinet", 0.87, 5.7, 0.4, -H, (g) => make.cabinet(g, 1.0, 0.9, 0.45)],
-        ["bench1", "contact", "bench", 0.90, 3.2, -3.65, 0, (g) => make.bench(g, 1.3, 0.4)],
+        ["bench1", "contact", "bench", 0.90, 3.4, -3.65, 0, (g) => make.bench(g, 1.3, 0.4, true)],
         ["mail", "contact", "mail", 0.79, 2.55, -1.0, 0, (g) => make.sideTable(g)],
+        ["mirror", "contact", "mirror", 0.83, 2.1, -2.6, H, (g) => make.mirror(g)],
+        ["shoerack", "contact", "shoe rack", 0.85, 2.24, 0.75, H, (g) => make.shoeRack(g)],
+        ["plant3", "contact", "plant", 0.88, 5.55, 1.15, 0, (g) => make.plant(g, 0.9)],
         ["mat", "contact", "doormat", 0.74, 5.45, -1.5, 0, (g) => make.rug(g, 0.7, 1.0), true],
 
-        ["bench2", "hall", "bench", 0.89, -1.5, 3.72, 0, (g) => make.bench(g, 1.2, 0.4)],
+        // Hall: 복도
+        ["dock", "hall", "charging dock", 0.93, 0, 3.78, Math.PI, (g) => make.dock(g)],
+        ["bench2", "hall", "bench", 0.89, -1.6, 3.72, 0, (g) => make.bench(g, 1.2, 0.4)],
+        ["console", "hall", "console table", 0.84, -3.4, 3.8, 0, (g) => make.console(g)],
         ["plant2", "hall", "plant", 0.90, -5.55, 3.55, 0, (g) => make.plant(g, 1.15)],
         ["cab", "hall", "cabinet", 0.85, 2.8, 3.75, Math.PI, (g) => make.cabinet(g, 0.9, 0.8, 0.4, "#C9B79A")],
-        ["umbrella", "hall", "umbrella stand", 0.77, 5.6, 3.65, 0, (g) => make.umbrellaStand(g)]
+        ["bin2", "hall", "trash bin", 0.70, 4.3, 3.75, 0, (g) => make.bin(g)],
+        ["umbrella", "hall", "umbrella stand", 0.77, 5.6, 3.65, 0, (g) => make.umbrellaStand(g)],
+        ["runner", "hall", "rug", 0.71, -2.6, 2.75, 0, (g) => make.rug(g, 2.6, 0.8), true]
       ];
       const objects = SPEC.map(([id, room, cls, conf, x, z, ry, build, walkable]) => {
         const g = new THREE.Group();
@@ -422,6 +584,20 @@
         return { id, room, cls, conf, x, z, g, box, meshes, walkable: !!walkable, seen: false, t: 0 };
       });
       const byId = Object.fromEntries(objects.map((o) => [o.id, o]));
+
+      // 메인 화면에도 '지금 카메라에 잡힌 물체'를 3D 박스와 라벨로 표시
+      const detMat = new THREE.LineBasicMaterial({ color: "#2D4BF0" });
+      for (const o of objects) {
+        const size = o.box.getSize(new THREE.Vector3()), c = o.box.getCenter(new THREE.Vector3());
+        const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(size.x + 0.06, size.y + 0.04, size.z + 0.06)), detMat);
+        box.position.copy(c); box.visible = false; box.renderOrder = 3;
+        box.traverse((q) => q.layers.set(1));
+        scene.add(box); o.det = box;
+        const tag = document.createElement("div");
+        tag.className = "tag"; tag.textContent = `${o.cls} ${o.conf.toFixed(2)}`;
+        document.body.appendChild(tag); o.tag = tag;
+        o.top = new THREE.Vector3(o.box.min.x - 0.03, o.box.max.y + 0.02, o.box.max.z + 0.03);
+      }
 
       const ROOMS = {
         about:   { name: "About",   landmark: "desk",   goal: [-4.4, -1.85], face: -H, node: [-3.4, -1.6] },
@@ -775,6 +951,7 @@
       const camEl = document.getElementById("cam");
       let W = 1, Hh = 1, camRect = null;
       const TILT = THREE.MathUtils.degToRad(34);
+      let regions = null, openT = 0;
       function layout() {
         W = innerWidth; Hh = innerHeight;
         renderer.setSize(W, Hh, false);
@@ -783,9 +960,17 @@
         eye.aspect = camRect.width / camRect.height; eye.updateProjectionMatrix();
         const wide = W >= 900;
         const top = wide ? 0 : document.querySelector(".top").offsetHeight;
-        const region = wide
-          ? { x: W * 0.33, y: 10, w: W * 0.65, h: camRect.top - 20 }
-          : { x: 0, y: top, w: W, h: camRect.top - top - 6 };
+        const left = Math.min(W * 0.36, 580);
+        regions = wide
+          ? { closed: { x: left, y: 10, w: W - left - 24, h: camRect.top - 20 },
+              open:   { x: left, y: 8,  w: W - left - 24, h: Hh * 0.4 - 16 } }
+          : { closed: { x: 0, y: top, w: W, h: camRect.top - top - 6 },
+              open:   { x: 0, y: top - 10, w: W, h: Hh * 0.46 - top + 4 } };
+        fit(openT);
+      }
+      function fit(t) {
+        const e = t * t * (3 - 2 * t), a = regions.closed, b = regions.open;
+        const region = { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, w: a.w + (b.w - a.w) * e, h: a.h + (b.h - a.h) * e };
         const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
         const fw = region.w / W, fh = region.h / Hh;
         const D = Math.max(12.6 / (fw * 2 * tan * camera.aspect), (8.2 * Math.cos(TILT) + 2.3 * Math.sin(TILT)) / (fh * 2 * tan)) * 1.04;
@@ -854,8 +1039,26 @@
         const dt = Math.min((now - last) / 1000, 0.05); last = now; time += dt;
         step(dt);
 
-        // 보이는 물체 관찰 → 메모리에 추가
-        for (const o of objects) if (!o.seen && visible(o)) observe(o, time);
+        // 방이 열리면 3D 화면이 작아지며 위로, 닫히면 다시 커짐
+        const want = document.body.classList.contains("room-open") ? 1 : 0;
+        if (openT !== want) {
+          openT = reduce ? want : openT + (want - openT) * Math.min(1, dt * 5.5);
+          if (Math.abs(want - openT) < 0.002) openT = want;
+          fit(openT);
+        }
+
+        // 보이는 물체 관찰 → 메모리에 추가, 지금 보이는 물체는 메인 화면에도 박스 표시
+        for (const o of objects) {
+          const v = visible(o);
+          if (!o.seen && v) observe(o, time);
+          const show = v && !o.walkable;
+          o.det.visible = show;
+          if (show) {
+            proj.copy(o.top).project(camera);
+            o.tag.style.display = "block";
+            o.tag.style.transform = `translate(${((proj.x + 1) / 2 * W).toFixed(1)}px, ${((1 - proj.y) / 2 * Hh - o.tag.offsetHeight).toFixed(1)}px)`;
+          } else o.tag.style.display = "none";
+        }
         if (graphDirty) rebuildGraph();
 
         // 관찰된 물체는 원래 색으로
@@ -901,7 +1104,7 @@
         renderer.setViewport(0, 0, W, Hh);
         renderer.setClearColor(BG);
         renderer.render(scene, camera);
-        if (camRect.width > 0) {
+        if (camRect.width > 0 && openT < 0.5) {
           const y = Hh - camRect.bottom;
           renderer.setScissorTest(true);
           renderer.setViewport(camRect.left, y, camRect.width, camRect.height);
