@@ -5,285 +5,248 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- ✏️ 탭 제목 / 설명 -->
   <title>Seoyeon Park</title>
-  <meta name="description" content="Seoyeon Park builds robots that remember where things are. Robot vision, spatial memory and multimodal scene graphs.">
+  <meta name="description" content="Seoyeon Park, PhD student working on robot vision, spatial memory and multimodal scene understanding.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='8' cy='22' r='4' fill='%231D1F1C'/%3E%3Ccircle cx='24' cy='22' r='4' fill='%231D1F1C'/%3E%3Ccircle cx='16' cy='9' r='5' fill='%232D4BF0'/%3E%3Cpath d='M8 22L16 9L24 22' stroke='%231D1F1C' stroke-width='2' fill='none'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 
   <style>
     :root {
       --bg: #FFFFFF;
       --paper: #F6F6F3;
-      --ink: #1D1F1C;
-      --muted: #6E716A;
-      --rule: #E1E2DD;
+      --ink: #161816;
+      --text: #262826;
+      --muted: #5B5E58;
+      --rule: #E2E3DE;
       --signal: #2D4BF0;
-      --hudw: 340px;
-      --head: 120px;
-      --band: 260px;
-      --sheet-top: 40vh;
-      --scene-open: 34vw;
       --font: "Archivo", "Pretendard Variable", Pretendard, system-ui, sans-serif;
     }
     * { box-sizing: border-box; }
-    html, body { height: 100%; }
     body {
-      margin: 0; overflow: hidden;
-      background: var(--bg); color: var(--ink);
-      font-family: var(--font); font-size: 1rem; line-height: 1.55;
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: var(--font); font-size: 1.0625rem; line-height: 1.65;
       -webkit-font-smoothing: antialiased;
     }
-    a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+    a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+    a:hover { color: var(--signal); }
     button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
     :focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
-    figure { margin: 0; }
 
-    #world { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 0 2.5rem; }
 
-    /* ---------- 위쪽 띠: 이름 + 한 줄 + 메뉴 한 줄 ---------- */
-    .top {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 5;
-      padding: 1.75rem 2.5rem 1rem;
-      display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem;
-      pointer-events: none;
-    }
-    .top > * { pointer-events: auto; }
-    h1 {
-      margin: 0;
-      font-size: clamp(2rem, 3vw, 2.6rem);
-      font-weight: 750; font-stretch: 125%; font-variation-settings: "wdth" 125;
-      line-height: 1; letter-spacing: -0.02em; white-space: nowrap;
-    }
-    .line { margin: 0.55rem 0 0; color: var(--muted); font-size: 1.0625rem; white-space: nowrap; }
-
-    .menu { display: flex; gap: 0.45rem; flex-wrap: nowrap; }
+    /* ---------- 머리글 ---------- */
+    .site { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; padding: 2.25rem 0 1.4rem; border-bottom: 1px solid var(--rule); }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.15; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
+    .role { margin: 0.35rem 0 0; color: var(--muted); font-size: 1rem; }
+    .menu { display: flex; gap: 0.4rem; flex-wrap: nowrap; }
     .btn {
       display: inline-flex; align-items: center; gap: 0.3rem;
-      padding: 0.5rem 0.85rem;
-      border: 1.5px solid var(--ink); border-radius: 3px;
-      font-weight: 600; font-size: 1rem; line-height: 1.2;
-      text-decoration: none; white-space: nowrap;
-      background: var(--bg);
-      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      padding: 0.45rem 0.8rem; border: 1px solid #BFC1BB; border-radius: 4px;
+      font-size: 0.9375rem; font-weight: 600; line-height: 1.2; color: var(--ink);
+      text-decoration: none; white-space: nowrap; background: var(--bg);
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
     }
-    .btn:hover { background: var(--ink); color: var(--bg); }
-    .btn[aria-current="true"] { background: var(--signal); border-color: var(--signal); color: #fff; }
-    .btn .ext { font-size: 0.85em; opacity: 0.7; }
+    .btn:hover { border-color: var(--ink); color: var(--ink); }
+    .btn[aria-current="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .btn .ext { font-size: 0.8em; color: var(--muted); }
 
-    /* ---------- 로봇 카메라 + 공간 메모리 ---------- */
-    .hud {
-      position: fixed; z-index: 3;
-      left: 2.5rem; top: calc(var(--head) + 0.75rem); bottom: 1.5rem; width: var(--hudw);
-      display: flex; flex-direction: column; gap: 1rem;
-      animation: hudA 0.5s 0.3s both;
-    }
-    @keyframes hudA { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes hudB { from { opacity: 0; } to { opacity: 1; } }
-    .hud figcaption { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.35rem; font-size: 0.8125rem; color: var(--muted); }
-    .hud figcaption b { font-weight: 600; color: var(--ink); }
-    .cam { position: relative; width: 100%; aspect-ratio: 16 / 9; outline: 1px solid var(--ink); overflow: hidden; }
-    .mem { display: block; width: 100%; aspect-ratio: 3 / 2; outline: 1px solid var(--ink); background: var(--paper); }
-    .status { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: 0.875rem; color: var(--muted); }
-    .status p { margin: 0; color: var(--ink); }
-    .status button { text-decoration: underline; text-underline-offset: 0.2em; white-space: nowrap; }
+    /* ---------- 본문 + 로봇 카드 ---------- */
+    main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 3.5rem; padding: 2.5rem 0 4rem; align-items: start; }
+    .content { max-width: 36rem; min-height: 24rem; }
+    .section[hidden] { display: none; }
+    .section { animation: fade 0.35s ease both; }
+    @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    h2 { margin: 0 0 1.1rem; font-size: 1.5rem; line-height: 1.25; font-weight: 700; color: var(--ink); }
+    h3 { margin: 2rem 0 0.6rem; font-size: 1rem; font-weight: 700; color: var(--ink); }
+    .content p { margin: 0 0 1rem; }
+    .interests { margin: 0; padding-left: 1.1rem; }
+    .interests li { margin-bottom: 0.2rem; }
 
-    /* 도착하면: 메모리 | 카메라 | (오른쪽) 작아진 3D 를 한 줄로 */
-    body.room-open .hud {
-      top: calc(var(--head) + 0.5rem); bottom: auto; height: var(--band);
-      right: calc(var(--scene-open) + 3.5rem); width: auto;
-      display: flex; flex-direction: row; align-items: flex-start; gap: 1.5rem;
-      animation: hudB 0.7s 0.55s both;
-    }
-    body.room-open .hud figure { height: 100%; display: flex; flex-direction: column; }
-    body.room-open .hud .mem, body.room-open .hud .cam { width: auto; height: calc(var(--band) - 1.7rem); flex: none; }
-    body.room-open .hud .status { display: none; }
+    .pubs { list-style: none; margin: 0; padding: 0; }
+    .pub { padding: 1.1rem 0; border-top: 1px solid var(--rule); }
+    .pub:first-child { border-top: 0; padding-top: 0; }
+    .pub-title { display: block; font-weight: 600; font-size: 1.0625rem; line-height: 1.4; color: var(--ink); text-decoration: none; }
+    .pub-title:hover { text-decoration: underline; color: var(--ink); }
+    .pub .authors { margin: 0.25rem 0 0; font-size: 0.9375rem; color: var(--muted); line-height: 1.5; }
+    .pub .me { color: var(--ink); font-weight: 600; }
+    .pub .meta { margin: 0.3rem 0 0; font-size: 0.9375rem; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+    .pub .venue { font-weight: 600; color: var(--ink); }
+    .more { margin-top: 1.25rem; font-size: 0.9375rem; }
 
+    .contact-list { list-style: none; margin: 0; padding: 0; }
+    .contact-list li { display: grid; grid-template-columns: 7rem 1fr; gap: 1rem; padding: 0.55rem 0; border-top: 1px solid var(--rule); }
+    .contact-list li:first-child { border-top: 0; }
+    .contact-list span { color: var(--muted); }
+
+    .card { position: sticky; top: 1.5rem; border: 1px solid var(--rule); background: var(--bg); overflow: hidden; }
+    #world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+    .view { position: relative; height: clamp(280px, 44vh, 420px); }
+    .status { position: absolute; left: 0.9rem; top: 0.7rem; margin: 0; font-size: 0.8125rem; color: var(--muted); pointer-events: none; z-index: 1; }
+    .row { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 0.4fr) minmax(0, 0.6fr); border-top: 1px solid var(--rule); }
+    .gsub { display: block; margin: -0.35rem 0 0.5rem; font-size: 0.75rem; color: var(--muted); }
+    .pip { padding: 0.9rem 1rem 1rem; border-right: 1px solid var(--rule); }
+    .cam { position: relative; width: 100%; aspect-ratio: 16 / 10; outline: 1px solid var(--ink); overflow: hidden; }
     .bb { position: absolute; border: 1.5px solid var(--signal); display: none; }
-    .bb span {
-      position: absolute; left: -1.5px; bottom: 100%;
-      background: var(--signal); color: #fff;
-      font-size: 0.6875rem; line-height: 1.3; padding: 0 0.3rem;
-      white-space: nowrap; font-variant-numeric: tabular-nums;
-    }
-
-    /* ---------- 3D 위의 표시 (눌리지 않음) ---------- */
-    .node, .tag { position: fixed; left: 0; top: 0; display: none; pointer-events: none; white-space: nowrap; will-change: transform; z-index: 1; }
-    .node { font-size: 0.8125rem; font-weight: 650; padding: 0.1rem 0.4rem; background: var(--ink); color: var(--bg); }
+    .bb span { position: absolute; left: -1.5px; bottom: 100%; background: var(--signal); color: #fff; font-size: 0.6875rem; line-height: 1.3; padding: 0 0.3rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .node { position: absolute; z-index: 1; left: 0; top: 0; display: none; pointer-events: none; white-space: nowrap; font-size: 0.75rem; font-weight: 600; padding: 0.05rem 0.4rem; background: rgba(22, 24, 22, 0.85); color: #fff; will-change: transform; }
     .node.on { display: block; }
-    .tag { background: var(--signal); color: #fff; font-size: 0.75rem; line-height: 1.35; padding: 0.05rem 0.35rem; font-variant-numeric: tabular-nums; }
 
-    /* ---------- 방 내용: 도착하면 아래에서 천천히 올라오는 시트 ---------- */
-    .panel {
-      position: fixed; left: 0; right: 0; bottom: 0; top: var(--sheet-top);
-      z-index: 4;
-      background: var(--bg);
-      border-top: 1px solid var(--rule);
-      overflow-y: auto;
-      padding: 2.25rem 2.5rem 4rem;
-      font-size: 1.1875rem; line-height: 1.55;
-      transform: translateY(105%);
-      visibility: hidden;
-      transition: transform 0.6s cubic-bezier(0.5, 0, 0.75, 0), visibility 0s 0.6s;
-    }
-    body.room-open .panel {
-      transform: none; visibility: visible;
-      transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.25s, visibility 0s;
-    }
-    .panel-inner { max-width: 62rem; position: relative; }
-    .panel h2 {
-      margin: 0 0 1.5rem;
-      font-size: clamp(2.5rem, 5vw, 3.75rem); line-height: 1; font-weight: 750;
-      font-stretch: 125%; font-variation-settings: "wdth" 125; letter-spacing: -0.02em;
-    }
-    .panel p { margin: 0 0 1.1rem; max-width: 40rem; font-size: 1.3125rem; }
-    .panel ul { list-style: none; margin: 0 0 1.75rem; padding: 0; border-top: 1px solid var(--rule); }
-    .panel li {
-      display: grid; grid-template-columns: 9rem 1fr; gap: 1.5rem; align-items: baseline;
-      padding: 1.2rem 0; border-bottom: 1px solid var(--rule);
-    }
-    .panel li span { grid-row: 1; grid-column: 1; color: var(--muted); font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
-    .panel li a { grid-row: 1; grid-column: 2; font-weight: 650; font-size: 1.625rem; line-height: 1.25; text-decoration: none; }
-    .panel li a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
-    .panel .links-big { display: flex; flex-wrap: wrap; gap: 0.6rem 2rem; font-weight: 650; font-size: 1.625rem; }
-    .panel .close { position: absolute; top: 0.3rem; right: 0; }
-    body.room-open .room:not([hidden]) .rise {
-      animation: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
-      animation-delay: calc(0.6s + var(--i, 0) * 90ms);
-    }
-    @keyframes rise { from { opacity: 0; transform: translateY(1.5rem); } to { opacity: 1; transform: none; } }
-    body.room-open .tag { opacity: 0; }
-    .room[hidden] { display: none; }
+    /* ---------- 공간 그래프 (글자로) ---------- */
+    .graph { padding: 0.9rem 1rem 1rem; }
+    .graph-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 0.6rem; white-space: nowrap; }
+    .graph-head b { font-size: 0.875rem; color: var(--ink); }
+    .graph-head span { font-size: 0.8125rem; color: var(--muted); }
+    .graph-head button { font-size: 0.75rem; color: var(--muted); text-decoration: underline; text-underline-offset: 0.2em; }
+    .tree { list-style: none; margin: 0; padding: 0; font-size: 0.8125rem; }
+    .tree > li { display: grid; grid-template-columns: 4.75rem 1fr; gap: 0.5rem; padding: 0.3rem 0; border-top: 1px solid var(--rule); align-items: start; }
+    .tree > li:first-child { border-top: 0; }
+    .place { font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 0.4rem; line-height: 1.5rem; }
+    .place::before { content: ""; width: 0.5rem; height: 0.5rem; background: var(--ink); flex: none; }
+    .place.here::before { background: var(--signal); }
+    .chips { display: block; line-height: 1.5rem; color: var(--text); }
+    .chip { white-space: nowrap; transition: color 0.6s; }
+    .chip.new { color: var(--signal); font-weight: 600; }
+    .tree .empty { color: var(--muted); }
 
-    @media (max-width: 899px) {
-      .top { display: block; padding: 1.25rem 1.25rem 0.75rem; }
-      h1 { font-size: 2rem; }
-      .line { margin: 0.4rem 0 0.85rem; font-size: 0.9375rem; white-space: normal; }
-      .menu { gap: 0.35rem; }
+    footer { border-top: 1px solid var(--rule); padding: 1.25rem 0 2rem; font-size: 0.875rem; color: var(--muted); }
+
+    @media (max-width: 960px) {
+      .wrap { padding: 0 1.25rem; }
+      .site { display: block; padding: 1.5rem 0 1rem; }
+      h1 { font-size: 1.75rem; }
+      .menu { margin-top: 1rem; gap: 0.3rem; }
       .btn { padding: 0.42rem 0.55rem; font-size: 0.875rem; }
       .btn .g { display: none; }
-      .hud { left: 1.25rem; right: 1.25rem; top: auto; bottom: 0.9rem; width: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem 0.75rem; }
-      .cam, .mem { aspect-ratio: 16 / 10; }
-      .hud figcaption { font-size: 0.6875rem; margin-top: 0.2rem; flex-direction: column; gap: 0; line-height: 1.35; }
-      .status { grid-column: 1 / -1; font-size: 0.75rem; }
-      body.room-open .hud { display: none; }
-      .bb span { font-size: 0.5625rem; }
-      .tag { font-size: 0.625rem; }
-      .panel { padding: 1.5rem 1.25rem 3rem; }
-      .panel h2 { font-size: 2.25rem; margin-bottom: 1rem; }
-      .panel p { font-size: 1.125rem; }
-      .panel li { grid-template-columns: 1fr; gap: 0.3rem; padding: 1rem 0; }
-      .panel li span { grid-row: 2; grid-column: 1; font-size: 0.9375rem; }
-      .panel li a { grid-column: 1; font-size: 1.25rem; }
-      .panel .links-big { font-size: 1.25rem; gap: 0.5rem 1.5rem; }
+      main { grid-template-columns: 1fr; gap: 1.75rem; padding-top: 1.25rem; }
+      .card { position: relative; top: 0; }
+      .view { height: 280px; }
+      .row { grid-template-columns: 1fr; }
+      .pip { border-right: 0; border-bottom: 1px solid var(--rule); }
+      .tree > li { grid-template-columns: 4.75rem 1fr; }
     }
-    @media (max-height: 800px) and (min-width: 900px) { body:not(.room-open) .hud .mem { aspect-ratio: 2 / 1; } }
-    @media (prefers-reduced-motion: reduce) {
-      .panel, body.room-open .panel { transition: none; }
-      body.room-open .room:not([hidden]) .rise { animation: none; }
-    }
-
-    .no-webgl #world, .no-webgl .hud { display: none; }
+    @media (prefers-reduced-motion: reduce) { .section { animation: none; } }
+    .no-webgl .card { display: none; }
   </style>
 </head>
 <body>
-  <canvas id="world" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <header class="site">
+      <div>
+        <!-- ✏️ 이름과 직함 -->
+        <h1>Seoyeon Park</h1>
+        <p class="role">PhD student, Robot Learning Lab, Your University</p>
+      </div>
+      <!-- ✏️ Google Scholar / CV 주소 -->
+      <nav class="menu">
+        <a class="btn" href="#about" data-section="about">About</a>
+        <a class="btn" href="#papers" data-section="papers">Papers</a>
+        <a class="btn" href="https://scholar.google.com/" target="_blank" rel="noopener"><span class="g">Google </span>Scholar <span class="ext" aria-hidden="true">↗</span></a>
+        <a class="btn" href="cv.pdf" target="_blank" rel="noopener">CV <span class="ext" aria-hidden="true">↗</span></a>
+        <a class="btn" href="#contact" data-section="contact">Contact</a>
+      </nav>
+    </header>
 
-  <header class="top">
-    <div>
-      <!-- ✏️ 이름과 한 줄 -->
-      <h1>Seoyeon Park</h1>
-      <p class="line">I build robots that remember where things are.</p>
-    </div>
-    <!-- ✏️ Google Scholar / CV 주소를 본인 것으로 -->
-    <nav class="menu">
-      <a class="btn" href="#about" data-room="about">About</a>
-      <a class="btn" href="#papers" data-room="papers">Papers</a>
-      <a class="btn" href="https://scholar.google.com/" target="_blank" rel="noopener"><span class="g">Google </span>Scholar <span class="ext" aria-hidden="true">↗</span></a>
-      <a class="btn" href="cv.pdf" target="_blank" rel="noopener">CV <span class="ext" aria-hidden="true">↗</span></a>
-      <a class="btn" href="#contact" data-room="contact">Contact</a>
-    </nav>
-  </header>
+    <main>
+      <div class="content">
+        <!-- ✏️ About -->
+        <section class="section" id="about" data-section="about">
+          <h2>About</h2>
+          <p>I am a PhD student at the Robot Learning Lab, Your University, advised by Prof. Jane Doe.</p>
+          <p>My research is on visual spatial memory for robots: building maps of objects and places from a single RGB camera, so that a robot can remember where things are and find them again.</p>
+          <h3>Research interests</h3>
+          <ul class="interests">
+            <li>Robot vision and active perception</li>
+            <li>Spatial memory and 3D scene graphs</li>
+            <li>Multimodal grounding of language in space</li>
+          </ul>
+        </section>
 
-  <div class="hud" aria-hidden="true">
-    <figure>
-      <canvas class="mem" id="mem"></canvas>
-      <figcaption><b>Spatial memory</b><span id="memstat"></span></figcaption>
-    </figure>
-    <figure>
-      <div class="cam" id="cam"></div>
-      <figcaption><b>Robot camera</b><span id="camstat">RGB only</span></figcaption>
-    </figure>
-    <div class="status">
-      <p id="status">Waking up…</p>
-      <button id="reset">Forget this map</button>
-    </div>
+        <!-- ✏️ Papers -->
+        <section class="section" id="papers" data-section="papers" hidden>
+          <h2>Papers</h2>
+          <ul class="pubs">
+            <li class="pub">
+              <a class="pub-title" href="#">Remember Where You Put It: Persistent Object Memory for Mobile Manipulation</a>
+              <p class="authors"><span class="me">Seoyeon Park</span>, Minho Lee, Jane Doe</p>
+              <p class="meta"><span class="venue">CoRL 2026</span><a href="#">Paper</a><a href="#">Code</a></p>
+            </li>
+            <li class="pub">
+              <a class="pub-title" href="#">Open-Vocabulary 3D Scene Graphs from a Single RGB Camera</a>
+              <p class="authors">Daniel Kim, <span class="me">Seoyeon Park</span>, Jane Doe</p>
+              <p class="meta"><span class="venue">ICRA 2026</span><a href="#">Paper</a><a href="#">Project</a></p>
+            </li>
+            <li class="pub">
+              <a class="pub-title" href="#">Look, Then Ask: Active Perception for Embodied Question Answering</a>
+              <p class="authors"><span class="me">Seoyeon Park</span>, Jane Doe</p>
+              <p class="meta"><span class="venue">RSS 2025</span><a href="#">Paper</a></p>
+            </li>
+          </ul>
+          <p class="more"><a href="https://scholar.google.com/" target="_blank" rel="noopener">Full list on Google Scholar</a></p>
+        </section>
+
+        <!-- ✏️ Contact -->
+        <section class="section" id="contact" data-section="contact" hidden>
+          <h2>Contact</h2>
+          <ul class="contact-list">
+            <li><span>Email</span><a href="mailto:you@example.com">you@example.com</a></li>
+            <li><span>Office</span>Robot Learning Lab, Your University</li>
+            <li><span>GitHub</span><a href="https://github.com/air-khy">github.com/air-khy</a></li>
+            <li><span>Scholar</span><a href="https://scholar.google.com/" target="_blank" rel="noopener">Google Scholar</a></li>
+            <li><span>CV</span><a href="cv.pdf" target="_blank" rel="noopener">PDF</a></li>
+          </ul>
+        </section>
+      </div>
+
+      <aside class="card" aria-label="A robot that maps this page's rooms with a camera">
+        <canvas id="world" aria-hidden="true"></canvas>
+        <span class="node" data-node="about">About</span>
+        <span class="node" data-node="papers">Papers</span>
+        <span class="node" data-node="contact">Contact</span>
+        <span class="node" data-node="hall">Hall</span>
+        <div class="view" id="view">
+          <p class="status" id="status">Waking up…</p>
+        </div>
+        <div class="row">
+        <div class="pip" aria-hidden="true">
+          <div class="graph-head"><b>Robot camera</b><span>RGB only</span></div>
+          <div class="cam" id="cam"></div>
+        </div>
+        <div class="graph" aria-live="polite">
+          <div class="graph-head">
+            <b>Spatial graph</b>
+            <button id="reset">Reset</button>
+          </div>
+          <span class="gsub" id="gstat"></span>
+          <ul class="tree" id="tree"></ul>
+        </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      <!-- ✏️ -->
+      © 2026 Seoyeon Park. The robot on this page only uses its camera; what it has seen is remembered in your browser.
+    </footer>
   </div>
-
-  <!-- 메모리 그래프의 장소 이름 (표시만, 클릭 안 됨) -->
-  <span class="node" data-node="about">About</span>
-  <span class="node" data-node="papers">Papers</span>
-  <span class="node" data-node="contact">Contact</span>
-  <span class="node" data-node="hall">Hall</span>
-
-  <section class="panel" id="panel" aria-live="polite">
-    <div class="panel-inner">
-    <button class="close btn" id="close">Close</button>
-
-    <!-- ✏️ About -->
-    <div class="room" data-room="about" hidden>
-      <h2 class="rise">About</h2>
-      <p class="rise">PhD student at the Robot Learning Lab, Your University, advised by Prof. Jane Doe.</p>
-      <p class="rise">I work on visual spatial memory for robots: turning what a camera sees into a map of objects and places the robot can come back to.</p>
-    </div>
-
-    <!-- ✏️ Papers: 3개만, 나머지는 Scholar로 -->
-    <div class="room" data-room="papers" hidden>
-      <h2 class="rise">Papers</h2>
-      <ul>
-        <li class="rise"><a href="#">Remember Where You Put It: Persistent Object Memory for Mobile Manipulation</a><span>CoRL 2026</span></li>
-        <li class="rise"><a href="#">Open-Vocabulary 3D Scene Graphs from a Single RGB Camera</a><span>ICRA 2026</span></li>
-        <li class="rise"><a href="#">Look, Then Ask: Active Perception for Embodied Question Answering</a><span>RSS 2025</span></li>
-      </ul>
-      <p class="rise"><a href="https://scholar.google.com/">All papers on Google Scholar</a></p>
-    </div>
-
-    <!-- ✏️ Contact -->
-    <div class="room" data-room="contact" hidden>
-      <h2 class="rise">Contact</h2>
-      <p class="links-big rise"><a href="mailto:you@example.com">you@example.com</a></p>
-      <p class="links-big rise"><a href="https://github.com/">GitHub</a> <a href="https://scholar.google.com/">Scholar</a> <a href="https://x.com/">X</a> <a href="cv.pdf">CV</a></p>
-    </div>
-    </div>
-  </section>
 
   <script>
     (function () {
-      var panel = document.getElementById("panel");
-      window.openRoom = function (id) {
-        document.body.classList.add("room-open");
-        panel.scrollTop = 0;
-        panel.querySelectorAll(".room").forEach(function (r) {
-          r.hidden = r.dataset.room !== id;
-          r.querySelectorAll(".rise").forEach(function (el, i) { el.style.setProperty("--i", i); });
-        });
-        document.querySelectorAll("nav a[data-room]").forEach(function (a) { a.setAttribute("aria-current", a.dataset.room === id); });
+      var ids = ["about", "papers", "contact"];
+      window.showSection = function (id, fromRobot) {
+        if (ids.indexOf(id) < 0) id = "about";
+        document.querySelectorAll(".section").forEach(function (s) { s.hidden = s.dataset.section !== id; });
+        document.querySelectorAll("nav a[data-section]").forEach(function (a) { a.setAttribute("aria-current", a.dataset.section === id); });
+        history.replaceState(null, "", id === "about" ? location.pathname : "#" + id);
+        if (window.robotGo) window.robotGo(id);
       };
-      window.closeRoom = function () {
-        document.body.classList.remove("room-open");
-        document.querySelectorAll("nav a[data-room]").forEach(function (a) { a.setAttribute("aria-current", "false"); });
-        if (location.hash) history.replaceState(null, "", location.pathname);
-      };
-      window.goTo = window.openRoom;
-      document.querySelectorAll("nav a[data-room]").forEach(function (el) {
-        el.addEventListener("click", function (e) {
-          e.preventDefault();
-          window.goTo(el.dataset.room);
-        });
+      document.querySelectorAll("nav a[data-section]").forEach(function (a) {
+        a.addEventListener("click", function (e) { e.preventDefault(); window.showSection(a.dataset.section); });
       });
-      document.getElementById("close").addEventListener("click", function () { window.closeRoom(); });
-      document.addEventListener("keydown", function (e) { if (e.key === "Escape") window.closeRoom(); });
+      var h = location.hash.slice(1);
+      document.querySelectorAll(".section").forEach(function (s) { s.hidden = s.dataset.section !== (ids.indexOf(h) >= 0 ? h : "about"); });
+      document.querySelectorAll("nav a[data-section]").forEach(function (a) { a.setAttribute("aria-current", a.dataset.section === (ids.indexOf(h) >= 0 ? h : "about")); });
     })();
   </script>
 
@@ -325,7 +288,6 @@
       sun.shadow.radius = 3;
       scene.add(sun);
 
-      // 레이어 0 = 실제 세계 (로봇 카메라에도 보임), 레이어 1 = 메모리/로봇 (위에서 보는 화면에만)
       const OVERLAY = 1;
       const toOverlay = (o) => o.traverse((c) => c.layers.set(OVERLAY));
 
@@ -619,9 +581,6 @@
         box.position.copy(c); box.visible = false; box.renderOrder = 3;
         box.traverse((q) => q.layers.set(1));
         scene.add(box); o.det = box;
-        const tag = document.createElement("div");
-        tag.className = "tag"; tag.textContent = `${o.cls} ${o.conf.toFixed(2)}`;
-        document.body.appendChild(tag); o.tag = tag;
         o.top = new THREE.Vector3(o.box.min.x - 0.03, o.box.max.y + 0.02, o.box.max.z + 0.03);
       }
 
@@ -750,7 +709,7 @@
       const links = new Set();        // "a|b"
       const roomNodeEls = {};
       document.querySelectorAll(".node").forEach((el) => { roomNodeEls[el.dataset.node] = el; });
-      const nodeGeoS = new THREE.SphereGeometry(0.075, 16, 12), nodeGeoL = new THREE.SphereGeometry(0.14, 20, 14);
+      const nodeGeoS = new THREE.SphereGeometry(0.06, 16, 12), nodeGeoL = new THREE.SphereGeometry(0.12, 20, 14);
       const nodePos = (id) => nodes[id].pos;
 
       function addNode(id, kind, pos, born) {
@@ -785,7 +744,7 @@
         graphDirty = true; memDirty = true;
       }
 
-      const edgeMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.45 });
+      const edgeMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.3 });
       const dropMat = new THREE.LineDashedMaterial({ color: INK, transparent: true, opacity: 0.25, dashSize: 0.06, gapSize: 0.06 });
       let edges = null, drops = null, graphDirty = false, memDirty = false;
       function rebuildGraph() {
@@ -879,17 +838,14 @@
         pathLine.visible = false;
         const t = state.target; state.target = null;
         if (t && ROOMS[t]) {
-          say(`Found the ${byId[ROOMS[t].landmark].cls}.`);
-          window.openRoom(t);
+          say(`At ${ROOMS[t].name}: found the ${byId[ROOMS[t].landmark].cls}.`);
         }
         save();
       }
       window.goTo = (id) => {
-        window.closeRoom();
         history.replaceState(null, "", "#" + id);
-        document.querySelectorAll("nav a[data-room]").forEach((a) => a.setAttribute("aria-current", a.dataset.room === id));
         const r = ROOMS[id];
-        say(nodes["room:" + id] ? `I remember where ${r.name} is.` : `Looking for ${r.name}…`);
+        say(nodes["room:" + id] ? `Heading to ${r.name} (remembered).` : `Looking for ${r.name}…`);
         if (Math.hypot(r.goal[0] - state.x, r.goal[1] - state.z) < 0.2) {
           state.path = []; state.target = id; state.face = r.face; state.wait = 0; state.spin = 0;
           if (reduce) { state.h = r.face; state.face = null; arrive(); }
@@ -909,7 +865,7 @@
         if (state.spin > 0) {                               // 처음: 제자리에서 한 바퀴 둘러보기
           const s = Math.min(state.spin, dt * 1.6);
           state.h = wrap(state.h + s); state.spin -= s;
-          if (state.spin <= 0) say("Pick a room and I'll go there.");
+          if (state.spin <= 0) { say("Ready."); if (window.__afterIntro) window.__afterIntro(); }
         } else if (state.path.length) {
           const [tx, tz] = state.path[0];
           const dx = tx - state.x, dz = tz - state.z, d = Math.hypot(dx, dz);
@@ -983,71 +939,36 @@
       }
       document.getElementById("reset").addEventListener("click", () => {
         try { localStorage.removeItem(STORE); } catch (e) {}
-        history.replaceState(null, "", location.pathname); location.reload();
+        location.hash = ""; location.reload();
       });
 
       /* =========================================================
-         9. 화면 맞추기
+         9. 화면 맞추기 (오른쪽 카드 안에서만)
          ========================================================= */
       const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
       camera.layers.enable(OVERLAY);
-      const camEl = document.getElementById("cam");
-      let W = 1, Hh = 1, camRect = null;
-      const TILT = THREE.MathUtils.degToRad(34);
-      let regions = null, openT = 0;
-      const memEl = document.getElementById("mem"), memCtx = memEl.getContext("2d"), memStat = document.getElementById("memstat");
-      const hudEl = document.querySelector(".hud");
-      const rootStyle = document.documentElement.style;
+      const viewEl = document.getElementById("view"), camEl = document.getElementById("cam"), cardEl = document.querySelector(".card");
+      let W = 1, Hh = 1, camRect = { x: 0, y: 0, w: 0, h: 0 };
+      const TILT = THREE.MathUtils.degToRad(36);
+      const rel = (el) => { const r = el.getBoundingClientRect(), v = cardEl.getBoundingClientRect(); return { x: r.left - v.left - cardEl.clientLeft, y: r.top - v.top - cardEl.clientTop, w: r.width, h: r.height }; };
       function layout() {
-        W = innerWidth; Hh = innerHeight;
+        W = cardEl.clientWidth; Hh = cardEl.clientHeight;
         renderer.setSize(W, Hh, false);
         camera.aspect = W / Hh;
-        camRect = camEl.getBoundingClientRect();
-        if (camRect.width) { eye.aspect = camRect.width / camRect.height; eye.updateProjectionMatrix(); }
-        const wide = W >= 900;
-        const head = document.querySelector(".top").getBoundingClientRect().bottom;
-        rootStyle.setProperty("--head", head + "px");
-        let sheetTop;
-        if (wide) {
-          const band = Math.max(220, Math.min(330, Hh * 0.3));
-          const sceneOpen = Math.round(W * 0.34);
-          sheetTop = head + band + 24;
-          rootStyle.setProperty("--band", band + "px");
-          rootStyle.setProperty("--scene-open", sceneOpen + "px");
-          const left = 40 + 340 + 28;
-          regions = { closed: { x: left, y: head, w: W - left - 20, h: Hh - head - 16 },
-                      open:   { x: W - sceneOpen - 24, y: head + 4, w: sceneOpen, h: band } };
-        } else {
-          const hudTop = document.querySelector(".hud").getBoundingClientRect().top || Hh * 0.75;
-          sheetTop = head + Math.min(180, Hh * 0.22);
-          regions = { closed: { x: 0, y: head, w: W, h: hudTop - head - 8 },
-                      open:   { x: 0, y: head - 4, w: W, h: sheetTop - head } };
-        }
-        rootStyle.setProperty("--sheet-top", sheetTop + "px");
-        sizeMem();
-        fit(openT);
-      }
-      function sizeMem() {
-        const mr = memEl.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2);
-        const w = Math.round(mr.width * dpr), h = Math.round(mr.height * dpr);
-        if (w && (memEl.width !== w || memEl.height !== h)) { memEl.width = w; memEl.height = h; memCtx.setTransform(dpr, 0, 0, dpr, 0, 0); }
-      }
-      function fit(t) {
-        const e = t * t * (3 - 2 * t), a = regions.closed, b = regions.open;
-        const region = { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, w: a.w + (b.w - a.w) * e, h: a.h + (b.h - a.h) * e };
+        const v = rel(viewEl);
+        const region = { x: v.x + 8, y: v.y + 30, w: v.w - 16, h: v.h - 40 };
         const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
         const fw = region.w / W, fh = region.h / Hh;
-        const D = Math.max(12.6 / (fw * 2 * tan * camera.aspect), (8.2 * Math.cos(TILT) + 2.3 * Math.sin(TILT)) / (fh * 2 * tan)) * 1.04;
-        const look = new THREE.Vector3(0, 0.7, 0.15);
+        const D = Math.max(12.6 / (fw * 2 * tan * camera.aspect), (8.2 * Math.cos(TILT) + 2.3 * Math.sin(TILT)) / (fh * 2 * tan)) * 1.02;
+        const look = new THREE.Vector3(0, 0.6, 0.1);
         camera.position.set(look.x, look.y + D * Math.cos(TILT), look.z + D * Math.sin(TILT));
         camera.lookAt(look);
         camera.setViewOffset(W, Hh, W / 2 - (region.x + region.w / 2), Hh / 2 - (region.y + region.h / 2), W, Hh);
         camera.updateProjectionMatrix();
+        camRect = rel(camEl);
+        if (camRect.w) { eye.aspect = camRect.w / camRect.h; eye.updateProjectionMatrix(); }
       }
-      addEventListener("resize", layout);
-      if (document.fonts) document.fonts.ready.then(layout);
-      new ResizeObserver(() => layout()).observe(document.querySelector(".top"));
-      new ResizeObserver(() => sizeMem()).observe(memEl);
+      new ResizeObserver(layout).observe(cardEl);
       layout();
 
       /* =========================================================
@@ -1060,7 +981,7 @@
       });
       const corner = new THREE.Vector3();
       function drawBoxes() {
-        const cw = camRect.width, ch = camRect.height;
+        const cw = camRect.w, ch = camRect.h;
         objects.forEach((o, i) => {
           const el = bbs[i];
           if (!o.seen || !visible(o) || o.walkable) { el.style.display = "none"; return; }
@@ -1073,118 +994,108 @@
             x1 = Math.min(x1, px); x2 = Math.max(x2, px); y1 = Math.min(y1, py); y2 = Math.max(y2, py);
           }
           x1 = Math.max(1, x1); y1 = Math.max(1, y1); x2 = Math.min(cw - 1, x2); y2 = Math.min(ch - 1, y2);
-          if (!front || x2 - x1 < 6 || y2 - y1 < 6) { el.style.display = "none"; return; }
+          if (!front || x2 - x1 < 8 || y2 - y1 < 8) { el.style.display = "none"; return; }
           el.style.display = "block";
           el.style.left = x1 + "px"; el.style.top = y1 + "px";
           el.style.width = (x2 - x1) + "px"; el.style.height = (y2 - y1) + "px";
           el.firstChild.textContent = `${o.cls} ${o.conf.toFixed(2)}`;
-          el.firstChild.style.bottom = y1 < 14 ? "auto" : "100%";
-          el.firstChild.style.top = y1 < 14 ? "0" : "auto";
+          const inside = y1 < 14;
+          el.firstChild.style.bottom = inside ? "auto" : "100%";
+          el.firstChild.style.top = inside ? "0" : "auto";
         });
       }
 
       /* =========================================================
-         11. 시작
+         11. 공간 그래프 패널 (장소 → 물체, 글자로)
          ========================================================= */
-      let time = 0, last = performance.now(), saveAt = 0;
+      const treeEl = document.getElementById("tree"), gstat = document.getElementById("gstat");
+      const ORDER = ["hall", "about", "papers", "contact"];
+      let graphShownAt = 0;
+      function renderTree() {
+        const here = roomAt(state.x, state.z);
+        let html = "", nObj = 0, nPlace = 0;
+        for (const r of ORDER) {
+          if (!nodes["room:" + r]) continue;
+          nPlace++;
+          const groups = {};
+          for (const o of objects) if (o.seen && o.room === r) {
+            nObj++;
+            const g = groups[o.cls] || (groups[o.cls] = { n: 0, fresh: false });
+            g.n++; if (nodes[o.id] && time - nodes[o.id].born < 1.6 && nodes[o.id].born > 0) g.fresh = true;
+          }
+          const chips = Object.entries(groups).map(([c, g]) => `<span class="chip${g.fresh ? " new" : ""}">${c}${g.n > 1 ? " ×" + g.n : ""}</span>`).join(", ");
+          html += `<li><span class="place${r === here ? " here" : ""}">${ROOMS[r].name}</span><span class="chips">${chips || '<span class="empty">nothing seen yet</span>'}</span></li>`;
+        }
+        treeEl.innerHTML = html;
+        gstat.textContent = `${nPlace} places, ${nObj} objects, ${travelled.toFixed(0)} m path`;
+        graphShownAt = time;
+      }
+
+      // 지나간 길 (바닥 위 파란 선)
+      const TRAIL_MAX = 900;
+      const trailPos = new Float32Array(TRAIL_MAX * 3);
+      const trailGeo = new THREE.BufferGeometry();
+      trailGeo.setAttribute("position", new THREE.BufferAttribute(trailPos, 3));
+      const trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: SIG, transparent: true, opacity: 0.45 }));
+      trailLine.frustumCulled = false;
+      toOverlay(trailLine); scene.add(trailLine);
+      let trailCount = -1;
+      function syncTrail() {
+        if (trail.length === trailCount) return;
+        const n = Math.min(trail.length, TRAIL_MAX), off = trail.length - n;
+        for (let i = 0; i < n; i++) trailPos.set([trail[off + i][0], 0.025, trail[off + i][1]], i * 3);
+        trailGeo.setDrawRange(0, n);
+        trailGeo.attributes.position.needsUpdate = true;
+        trailCount = trail.length;
+      }
+
+      /* =========================================================
+         12. 시작
+         ========================================================= */
+      let time = 0, last = performance.now(), saveAt = 0, lastRoomShown = null;
       const proj = new THREE.Vector3();
-      const hash = location.hash.slice(1);
+      const roomOfHash = () => { const h = location.hash.slice(1); return ROOMS[h] && h !== "hall" ? h : "about"; };
+      window.robotGo = (id) => window.goTo(id);
+
       ensureRoom("hall", 0);
       if (restore()) {
-        say(`I remember ${objects.filter((o) => o.seen).length} objects from your last visit.`);
-        if (ROOMS[hash] && hash !== "hall") window.goTo(hash);
-      } else if (ROOMS[hash] && hash !== "hall") {
-        window.goTo(hash);
+        say(`Remembered ${objects.filter((o) => o.seen).length} objects from your last visit.`);
+        window.goTo(roomOfHash());
       } else {
         say("Looking around…");
         state.spin = Math.PI * 2;
-        if (reduce) { for (let a = 0; a < 24; a++) { state.h = wrap(state.h + Math.PI / 12); objects.forEach((o) => visible(o) && observe(o, -10)); } state.spin = 0; say("Pick a room and I'll go there."); }
+        window.__afterIntro = () => { window.__afterIntro = null; window.goTo(roomOfHash()); };
+        if (reduce) { for (let a = 0; a < 24; a++) { state.h = wrap(state.h + Math.PI / 12); objects.forEach((o) => visible(o) && observe(o, -10)); } state.spin = 0; window.__afterIntro(); }
       }
       rebuildGraph();
+      renderTree();
 
-      // 작은 공간 메모리: 위에서 본 지도 + 지나간 길 + 기억한 물체/장소
-      function drawMemory() {
-        const cw = memEl.clientWidth, ch = memEl.clientHeight;
-        if (!cw) return;
-        const sc = Math.min(cw / 12.8, ch / 8.8), ox = cw / 2, oz = ch / 2;
-        const X = (x) => ox + x * sc, Z = (z) => oz + z * sc;
-        const c = memCtx;
-        c.clearRect(0, 0, cw, ch);
-        c.lineCap = "round"; c.lineJoin = "round";
-        c.strokeStyle = "#C9CBC4"; c.lineWidth = 2;
-        c.beginPath(); for (const w of walls) { c.moveTo(X(w.x1), Z(w.z1)); c.lineTo(X(w.x2), Z(w.z2)); } c.stroke();
-        // 지나간 길
-        if (trail.length > 1) {
-          c.strokeStyle = "rgba(45,75,240,0.55)"; c.lineWidth = 1.6;
-          c.beginPath(); c.moveTo(X(trail[0][0]), Z(trail[0][1]));
-          for (let i = 1; i < trail.length; i++) {
-            const [x, z] = trail[i], [px, pz] = trail[i - 1];
-            if (Math.hypot(x - px, z - pz) > 1.2) c.moveTo(X(x), Z(z)); else c.lineTo(X(x), Z(z));
-          }
-          c.stroke();
-        }
-        // 관계 엣지
-        c.strokeStyle = "rgba(29,31,28,0.28)"; c.lineWidth = 1;
-        c.beginPath();
-        for (const k of links) { const [a, b] = k.split("|"); if (!nodes[a] || !nodes[b]) continue; c.moveTo(X(nodes[a].pos.x), Z(nodes[a].pos.z)); c.lineTo(X(nodes[b].pos.x), Z(nodes[b].pos.z)); }
-        c.stroke();
-        // 노드
-        let nObj = 0, nPlace = 0;
-        for (const id in nodes) {
-          const n = nodes[id], age = time - n.born, fresh = age < 1.2 && n.born > 0;
-          c.fillStyle = fresh ? "#2D4BF0" : "#1D1F1C";
-          if (n.kind === "room") { nPlace++; c.fillRect(X(n.pos.x) - 3.5, Z(n.pos.z) - 3.5, 7, 7); }
-          else { nObj++; c.beginPath(); c.arc(X(n.pos.x), Z(n.pos.z), 2.2, 0, 6.283); c.fill(); }
-        }
-        // 기록될 때 퍼지는 원
-        for (let i = pulses.length - 1; i >= 0; i--) {
-          const p = pulses[i], age = time - p.born;
-          if (age > 0.9 || reduce) { pulses.splice(i, 1); continue; }
-          c.strokeStyle = `rgba(45,75,240,${(1 - age / 0.9).toFixed(3)})`; c.lineWidth = 1.5;
-          c.beginPath(); c.arc(X(p.x), Z(p.z), (p.big ? 5 : 3) + age * (p.big ? 22 : 14), 0, 6.283); c.stroke();
-        }
-        // 로봇과 시야
-        const rx = X(state.x), rz = Z(state.z);
-        c.fillStyle = "rgba(45,75,240,0.14)";
-        c.beginPath(); c.moveTo(rx, rz); c.arc(rx, rz, RANGE * sc * 0.55, state.h - FOV_H / 2, state.h + FOV_H / 2); c.closePath(); c.fill();
-        c.fillStyle = "#2D4BF0"; c.beginPath(); c.arc(rx, rz, 4, 0, 6.283); c.fill();
-        memStat.textContent = `${nObj} objects, ${nPlace} places, ${travelled.toFixed(0)} m`;
-      }
+      let onScreen = true;
+      new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) kick(); }).observe(viewEl);
+      let running = false;
+      function kick() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
 
       function frame(now) {
+        if (!onScreen || document.hidden) { running = false; return; }
         const dt = Math.min((now - last) / 1000, 0.05); last = now; time += dt;
         step(dt);
 
-        // 방이 열리면 3D 화면이 작아지며 위로, 닫히면 다시 커짐
-        const want = document.body.classList.contains("room-open") ? 1 : 0;
-        if (openT !== want) {
-          openT = reduce ? want : openT + (want - openT) * Math.min(1, dt * 2.4);
-          if (Math.abs(want - openT) < 0.002) openT = want;
-          fit(openT);
-        }
-
-        // 보이는 물체 관찰 → 메모리에 추가, 지금 보이는 물체는 메인 화면에도 박스 표시
         for (const o of objects) {
           const v = visible(o);
           if (!o.seen && v) observe(o, time);
-          const show = v && !o.walkable;
-          o.det.visible = show;
-          if (show) {
-            proj.copy(o.top).project(camera);
-            o.tag.style.display = "block";
-            o.tag.style.transform = `translate(${((proj.x + 1) / 2 * W).toFixed(1)}px, ${((1 - proj.y) / 2 * Hh - o.tag.offsetHeight).toFixed(1)}px)`;
-          } else o.tag.style.display = "none";
+          o.det.visible = v && !o.walkable;
         }
-        if (graphDirty) rebuildGraph();
+        if (graphDirty) { rebuildGraph(); renderTree(); }
+        const here = roomAt(state.x, state.z);
+        if (here !== lastRoomShown || (time - graphShownAt > 1.7 && treeEl.querySelector(".new"))) { lastRoomShown = here; renderTree(); }
+        syncTrail();
 
-        // 관찰된 물체는 원래 색으로
         for (const o of objects) {
           if (o.seen && o.t < 1) {
             o.t = Math.min(1, o.t + dt * (reduce ? 100 : 1.6));
             for (const m of o.meshes) m.material.color.copy(UNSEEN).lerp(m.userData.real, o.t);
           }
         }
-        // 새 노드는 파랗게 튀어나왔다가 검게 가라앉음
         for (const id in nodes) {
           const n = nodes[id], age = time - n.born;
           const s = reduce ? 1 : Math.min(1, age / 0.35);
@@ -1192,7 +1103,6 @@
           n.mesh.material.color.copy(SIG).lerp(INK, Math.min(1, Math.max(0, (age - 0.4) / 1.2)));
         }
 
-        // 로봇과 시야
         robot.position.set(state.x, 0, state.z);
         robot.rotation.y = -state.h;
         fanPos.set([state.x, 0.015, state.z], 0);
@@ -1203,43 +1113,35 @@
         }
         fanGeo.attributes.position.needsUpdate = true;
         fanGeo.computeBoundingSphere();
-
         eye.position.set(state.x + Math.cos(state.h) * 0.1, 0.76, state.z + Math.sin(state.h) * 0.1);
         eye.lookAt(state.x + Math.cos(state.h) * 2, 0.6, state.z + Math.sin(state.h) * 2);
 
-        // 장소 노드 이름표
         for (const r in roomNodeEls) {
           const n = nodes["room:" + r]; if (!n) continue;
           proj.copy(n.pos).project(camera);
           const el = roomNodeEls[r];
-          el.style.transform = `translate(${((proj.x + 1) / 2 * W - el.offsetWidth / 2).toFixed(1)}px, ${((1 - proj.y) / 2 * Hh - el.offsetHeight - 12).toFixed(1)}px)`;
+          el.style.transform = `translate(${((proj.x + 1) / 2 * W - el.offsetWidth / 2).toFixed(1)}px, ${((1 - proj.y) / 2 * Hh - el.offsetHeight - 10).toFixed(1)}px)`;
         }
 
-        // 렌더: 전체 화면 → 로봇 카메라
         renderer.setScissorTest(false);
         renderer.setViewport(0, 0, W, Hh);
         renderer.setClearColor(BG);
         renderer.render(scene, camera);
-        const cr = camEl.getBoundingClientRect();
-        if (cr.width && (cr.width !== camRect.width || cr.height !== camRect.height)) { eye.aspect = cr.width / cr.height; eye.updateProjectionMatrix(); }
-        camRect = cr;
-        const hudOn = parseFloat(getComputedStyle(hudEl).opacity) > 0.3 && hudEl.getClientRects().length > 0;
-        if (camRect.width > 0 && hudOn) {
-          const y = Hh - camRect.bottom;
+        if (camRect.w > 0) {
+          const y = Hh - (camRect.y + camRect.h);
           renderer.setScissorTest(true);
-          renderer.setViewport(camRect.left, y, camRect.width, camRect.height);
-          renderer.setScissor(camRect.left, y, camRect.width, camRect.height);
+          renderer.setViewport(camRect.x, y, camRect.w, camRect.h);
+          renderer.setScissor(camRect.x, y, camRect.w, camRect.h);
           renderer.setClearColor("#F6F6F3");
           renderer.render(scene, eye);
           drawBoxes();
         }
 
-        if (hudOn) drawMemory();
         if (memDirty && now - saveAt > 1500) { save(); saveAt = now; memDirty = false; }
-        if (!document.hidden) requestAnimationFrame(frame);
+        requestAnimationFrame(frame);
       }
-      document.addEventListener("visibilitychange", () => { if (!document.hidden) { last = performance.now(); requestAnimationFrame(frame); } });
-      requestAnimationFrame(frame);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); });
+      kick();
     }
   </script>
 </body>
