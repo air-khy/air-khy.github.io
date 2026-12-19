@@ -373,13 +373,13 @@
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), new THREE.MeshLambertMaterial({ color: "#FAFAF8" }));
       floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
       scene.add(floor);
-      const wallMat = new THREE.MeshLambertMaterial({ color: "#C3C6BE", transparent: true, opacity: 0.72 });
+      const wallMat = new THREE.MeshLambertMaterial({ color: "#BFC2BA", transparent: true, opacity: 0.6, depthWrite: false });
       const EYE_ONLY = 2;
       const tallWallMat = new THREE.MeshLambertMaterial({ color: "#E4E5E0" });
       for (const w of walls) {
         const L = Math.hypot(w.x2 - w.x1, w.z2 - w.z1);
-        const m = new THREE.Mesh(new THREE.BoxGeometry(L + 0.1, 1.2, 0.1), wallMat);
-        m.position.set((w.x1 + w.x2) / 2, 0.6, (w.z1 + w.z2) / 2);
+        const m = new THREE.Mesh(new THREE.BoxGeometry(L + 0.1, 1.9, 0.1), wallMat);
+        m.position.set((w.x1 + w.x2) / 2, 0.95, (w.z1 + w.z2) / 2);
         m.layers.set(1);                                    // 위에서 보는 화면 전용 (로봇 카메라는 2.4m 벽)
         m.renderOrder = 2;
         m.rotation.y = -Math.atan2(w.z2 - w.z1, w.x2 - w.x1);
@@ -875,7 +875,7 @@
           if (Math.abs(den) < 1e-9) continue;
           const fx = w.x1 - ax, fz = w.z1 - az;
           const t = (fx * ez - fz * ex) / den, u = (fx * dz - fz * dx) / den;
-          if (t > 0.001 && t < 0.97 && u >= 0 && u <= 1) return true;
+          if (t > 0.001 && t < 0.999 && u >= -0.001 && u <= 1.001) return true;
         }
         return false;
       }
@@ -903,8 +903,9 @@
       function visible(o) {
         updateEye();
         if (!frustum.intersectsBox(o.box)) return false;
-        const b = o.box;
-        return inView(o.x, o.z) || inView(b.min.x, b.min.z) || inView(b.max.x, b.max.z) || inView(b.min.x, b.max.z) || inView(b.max.x, b.min.z);
+        const b = o.box, cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
+        const hx = Math.max(0, (b.max.x - b.min.x) / 2 - 0.12), hz = Math.max(0, (b.max.z - b.min.z) / 2 - 0.12);
+        return inView(cx, cz) || inView(cx - hx, cz - hz) || inView(cx + hx, cz + hz) || inView(cx - hx, cz + hz) || inView(cx + hx, cz - hz);
       }
       function wallHit(dx, dz) {
         let best = RANGE;
