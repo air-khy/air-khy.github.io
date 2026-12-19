@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- ✏️ 탭 제목 / 설명 -->
-  <title>Seoyeon Park</title>
-  <meta name="description" content="Seoyeon Park, PhD student working on robot vision, spatial memory and multimodal scene understanding.">
+  <title>Hanyoung Kim</title>
+  <meta name="description" content="Hanyoung Kim, PhD student working on robot vision, spatial memory and multimodal scene understanding.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='8' cy='22' r='4' fill='%231D1F1C'/%3E%3Ccircle cx='24' cy='22' r='4' fill='%231D1F1C'/%3E%3Ccircle cx='16' cy='9' r='5' fill='%232D4BF0'/%3E%3Cpath d='M8 22L16 9L24 22' stroke='%231D1F1C' stroke-width='2' fill='none'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -62,6 +62,13 @@
     h3 { margin: 2rem 0 0.6rem; font-size: 1rem; font-weight: 700; color: var(--ink); }
     .content p { margin: 0 0 1rem; }
     .interests { margin: 0; padding-left: 1.1rem; }
+    .intro { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1.5rem; align-items: start; margin: 0 0 0.5rem; }
+    @media (max-width: 560px) { .intro { grid-template-columns: 1fr; } }
+    .photo { position: relative; width: 8.5rem; aspect-ratio: 4 / 5; background: var(--paper); border: 1px solid var(--rule); display: grid; place-items: center; overflow: hidden; }
+    .photo span { font-size: 1.75rem; font-weight: 700; color: #B9BBB5; }
+    .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .content .intro-name { margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--ink); }
+    .content .intro-role { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.9375rem; line-height: 1.5; }
     .interests li { margin-bottom: 0.2rem; }
 
     .pubs { list-style: none; margin: 0; padding: 0; }
@@ -94,7 +101,8 @@
     .head2 { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 0.55rem; white-space: nowrap; }
     .head2 b { font-size: 0.875rem; color: var(--ink); }
     .head2 span, .head2 button { font-size: 0.75rem; color: var(--muted); }
-    .head2 button { text-decoration: underline; text-underline-offset: 0.2em; }
+    .head2 button.reset { font-size: 0.8125rem; font-weight: 600; color: var(--ink); border: 1px solid #BFC1BB; border-radius: 4px; padding: 0.25rem 0.6rem; margin-left: 0.5rem; background: var(--bg); }
+    .head2 button.reset:hover { border-color: var(--ink); }
 
     /* ---------- 공간 그래프: 좌표 위의 노드 + 기록 ---------- */
     .graph { position: relative; z-index: 1; border-top: 1px solid var(--rule); padding: 0.9rem 1rem 1rem; background: var(--bg); }
@@ -158,7 +166,7 @@
     <header class="site">
       <div>
         <!-- ✏️ 이름과 직함 -->
-        <h1>Seoyeon Park</h1>
+        <h1>Hanyoung Kim</h1>
         <p class="role">PhD student, Robot Learning Lab, Your University</p>
       </div>
       <!-- ✏️ Google Scholar / CV 주소 -->
@@ -177,8 +185,15 @@
         <!-- ✏️ About -->
         <section class="section" id="about" data-section="about">
           <h2>About</h2>
-          <p>I am a PhD student at the Robot Learning Lab, Your University, advised by Prof. Jane Doe.</p>
-          <p>My research is on visual spatial memory for robots: building maps of objects and places from a single RGB camera, so that a robot can remember where things are and find them again.</p>
+          <!-- ✏️ 사진: profile.jpg 파일을 index.html 옆에 올리면 자동으로 나옵니다 -->
+          <div class="intro">
+            <div class="photo" aria-hidden="true"><span>HK</span><img src="profile.jpg" alt="" onerror="this.remove()"></div>
+            <div>
+              <!-- ✏️ 소개 -->
+              <p>I am a PhD student at the Robot Learning Lab, Your University, advised by Prof. Jane Doe.</p>
+              <p>My research is on visual spatial memory for robots: building maps of objects and places from a single RGB camera, so that a robot can remember where things are and find them again.</p>
+            </div>
+          </div>
           <h3>Research interests</h3>
           <ul class="interests">
             <li>Robot vision and active perception</li>
@@ -193,17 +208,17 @@
           <ul class="pubs">
             <li class="pub">
               <a class="pub-title" href="#">Remember Where You Put It: Persistent Object Memory for Mobile Manipulation</a>
-              <p class="authors"><span class="me">Seoyeon Park</span>, Minho Lee, Jane Doe</p>
+              <p class="authors"><span class="me">Hanyoung Kim</span>, Minho Lee, Jane Doe</p>
               <p class="meta"><span class="venue">CoRL 2026</span><a href="#">Paper</a><a href="#">Code</a></p>
             </li>
             <li class="pub">
               <a class="pub-title" href="#">Open-Vocabulary 3D Scene Graphs from a Single RGB Camera</a>
-              <p class="authors">Daniel Kim, <span class="me">Seoyeon Park</span>, Jane Doe</p>
+              <p class="authors">Daniel Kim, <span class="me">Hanyoung Kim</span>, Jane Doe</p>
               <p class="meta"><span class="venue">ICRA 2026</span><a href="#">Paper</a><a href="#">Project</a></p>
             </li>
             <li class="pub">
               <a class="pub-title" href="#">Look, Then Ask: Active Perception for Embodied Question Answering</a>
-              <p class="authors"><span class="me">Seoyeon Park</span>, Jane Doe</p>
+              <p class="authors"><span class="me">Hanyoung Kim</span>, Jane Doe</p>
               <p class="meta"><span class="venue">RSS 2025</span><a href="#">Paper</a></p>
             </li>
           </ul>
@@ -241,7 +256,7 @@
         <div class="graph">
           <div class="head2">
             <b>Spatial graph <span>(top view, metres)</span></b>
-            <span><span id="gstat"></span> &nbsp;<button id="reset">Reset</button></span>
+            <span><span id="gstat"></span> &nbsp;<button id="reset" class="reset">Reset memory</button></span>
           </div>
           <div class="graph-body">
             <svg id="sg" role="img" aria-label="Map of the places and objects the robot has remembered, at their positions"></svg>
@@ -256,7 +271,7 @@
 
     <footer>
       <!-- ✏️ -->
-      © 2026 Seoyeon Park. The robot on this page only uses its camera; what it has seen is remembered in your browser.
+      © 2026 Hanyoung Kim. The robot on this page only uses its camera; what it has seen is remembered in your browser.
     </footer>
   </div>
 
@@ -844,7 +859,7 @@
       /* =========================================================
          7. 움직임: 먼저 돌고 → 가속해서 가고 → 감속해서 멈추고 → 목표를 바라봄
          ========================================================= */
-      const state = { x: 0, z: 2.75, h: -H, v: 0, path: [], target: null, face: null, wait: 0, spin: 0, vtrip: 3, acc: 7 };
+      const state = { x: 0, z: 3.0, h: H, v: 0, path: [], target: null, face: null, wait: 0, spin: 0, vtrip: 3, acc: 7 };
       const TURN = 6.5;
       const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -951,7 +966,9 @@
          8. 기억 저장/복원
          ========================================================= */
       const STORE = "robot-scene-graph-v1";
+      let resetting = false;
       function save() {
+        if (resetting) return;
         try {
           localStorage.setItem(STORE, JSON.stringify({
             seen: objects.filter((o) => o.seen).map((o) => o.id),
@@ -976,8 +993,9 @@
         } catch (e) { return false; }
       }
       document.getElementById("reset").addEventListener("click", () => {
+        resetting = true;                                  // 지운 뒤 다시 저장되지 않게
         try { localStorage.removeItem(STORE); } catch (e) {}
-        location.hash = ""; location.reload();
+        location.replace(location.pathname);               // 처음 상태로 다시 시작
       });
 
       /* =========================================================
