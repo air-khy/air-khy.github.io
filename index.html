@@ -14,13 +14,17 @@
 
   <style>
     :root {
-      --bg: #E3E4DF;
+      --bg: #FFFFFF;
+      --paper: #F6F6F3;
       --ink: #1D1F1C;
-      --muted: #6A6D66;
-      --rule: #C2C4BD;
+      --muted: #6E716A;
+      --rule: #E1E2DD;
       --signal: #2D4BF0;
-      --col: clamp(360px, 28vw, 420px);
+      --hudw: 340px;
+      --head: 120px;
+      --band: 260px;
       --sheet-top: 40vh;
+      --scene-open: 34vw;
       --font: "Archivo", "Pretendard Variable", Pretendard, system-ui, sans-serif;
     }
     * { box-sizing: border-box; }
@@ -38,26 +42,26 @@
 
     #world { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 
-    /* ---------- 왼쪽 칸: 이름 · 메뉴 · 로봇 상태를 한 곳에 ---------- */
-    .side {
-      position: fixed; top: 0; left: 0; bottom: 0; width: var(--col);
-      padding: 2.5rem 1.75rem 1.5rem 2.5rem;
-      display: flex; flex-direction: column; justify-content: space-between; gap: 1.5rem;
-      z-index: 5; pointer-events: none;
+    /* ---------- 위쪽 띠: 이름 + 한 줄 + 메뉴 한 줄 ---------- */
+    .top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 5;
+      padding: 1.75rem 2.5rem 1rem;
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem;
+      pointer-events: none;
     }
-    .side > * { pointer-events: auto; }
+    .top > * { pointer-events: auto; }
     h1 {
       margin: 0;
-      font-size: clamp(2rem, 3vw, 2.75rem);
+      font-size: clamp(2rem, 3vw, 2.6rem);
       font-weight: 750; font-stretch: 125%; font-variation-settings: "wdth" 125;
-      line-height: 1; letter-spacing: -0.02em;
+      line-height: 1; letter-spacing: -0.02em; white-space: nowrap;
     }
-    .line { margin: 0.8rem 0 1.4rem; color: var(--muted); font-size: 1.0625rem; text-wrap: balance; }
+    .line { margin: 0.55rem 0 0; color: var(--muted); font-size: 1.0625rem; white-space: nowrap; }
 
-    .menu { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .menu { display: flex; gap: 0.45rem; flex-wrap: nowrap; }
     .btn {
-      display: inline-flex; align-items: center; gap: 0.35rem;
-      padding: 0.45rem 0.75rem;
+      display: inline-flex; align-items: center; gap: 0.3rem;
+      padding: 0.5rem 0.85rem;
       border: 1.5px solid var(--ink); border-radius: 3px;
       font-weight: 600; font-size: 1rem; line-height: 1.2;
       text-decoration: none; white-space: nowrap;
@@ -68,14 +72,33 @@
     .btn[aria-current="true"] { background: var(--signal); border-color: var(--signal); color: #fff; }
     .btn .ext { font-size: 0.85em; opacity: 0.7; }
 
-    .hud { display: flex; flex-direction: column; gap: 0.9rem; transition: opacity 0.4s; }
+    /* ---------- 로봇 카메라 + 공간 메모리 ---------- */
+    .hud {
+      position: fixed; z-index: 3;
+      left: 2.5rem; top: calc(var(--head) + 0.75rem); bottom: 1.5rem; width: var(--hudw);
+      display: flex; flex-direction: column; gap: 1rem;
+      animation: hudA 0.5s 0.3s both;
+    }
+    @keyframes hudA { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes hudB { from { opacity: 0; } to { opacity: 1; } }
     .hud figcaption { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.35rem; font-size: 0.8125rem; color: var(--muted); }
     .hud figcaption b { font-weight: 600; color: var(--ink); }
     .cam { position: relative; width: 100%; aspect-ratio: 16 / 9; outline: 1px solid var(--ink); overflow: hidden; }
-    .mem { display: block; width: 100%; aspect-ratio: 3 / 2; outline: 1px solid var(--ink); background: #F4F4F0; }
+    .mem { display: block; width: 100%; aspect-ratio: 3 / 2; outline: 1px solid var(--ink); background: var(--paper); }
     .status { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: 0.875rem; color: var(--muted); }
     .status p { margin: 0; color: var(--ink); }
     .status button { text-decoration: underline; text-underline-offset: 0.2em; white-space: nowrap; }
+
+    /* 도착하면: 메모리 | 카메라 | (오른쪽) 작아진 3D 를 한 줄로 */
+    body.room-open .hud {
+      top: calc(var(--head) + 0.5rem); bottom: auto; height: var(--band);
+      right: calc(var(--scene-open) + 3.5rem); width: auto;
+      display: flex; flex-direction: row; align-items: flex-start; gap: 1.5rem;
+      animation: hudB 0.7s 0.55s both;
+    }
+    body.room-open .hud figure { height: 100%; display: flex; flex-direction: column; }
+    body.room-open .hud .mem, body.room-open .hud .cam { width: auto; height: calc(var(--band) - 1.7rem); flex: none; }
+    body.room-open .hud .status { display: none; }
 
     .bb { position: absolute; border: 1.5px solid var(--signal); display: none; }
     .bb span {
@@ -96,7 +119,7 @@
       position: fixed; left: 0; right: 0; bottom: 0; top: var(--sheet-top);
       z-index: 4;
       background: var(--bg);
-      border-top: 1px solid var(--ink);
+      border-top: 1px solid var(--rule);
       overflow-y: auto;
       padding: 2.25rem 2.5rem 4rem;
       font-size: 1.1875rem; line-height: 1.55;
@@ -130,21 +153,21 @@
       animation-delay: calc(0.6s + var(--i, 0) * 90ms);
     }
     @keyframes rise { from { opacity: 0; transform: translateY(1.5rem); } to { opacity: 1; transform: none; } }
-    body.room-open .hud, body.room-open .tag { opacity: 0; pointer-events: none; }
+    body.room-open .tag { opacity: 0; }
     .room[hidden] { display: none; }
 
     @media (max-width: 899px) {
-      .side { position: static; width: auto; padding: 0; display: block; pointer-events: auto; }
-      .top { position: fixed; top: 0; left: 0; right: 0; padding: 1.25rem 1.25rem 0.75rem; z-index: 5; }
+      .top { display: block; padding: 1.25rem 1.25rem 0.75rem; }
       h1 { font-size: 2rem; }
-      .line { margin: 0.5rem 0 0.9rem; font-size: 0.9375rem; }
-      .menu { gap: 0.4rem; }
-      .btn { padding: 0.45rem 0.75rem; font-size: 0.9375rem; }
-      .hud { position: fixed; left: 1.25rem; right: 1.25rem; bottom: 0.9rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem 0.75rem; z-index: 3; }
+      .line { margin: 0.4rem 0 0.85rem; font-size: 0.9375rem; white-space: normal; }
+      .menu { gap: 0.35rem; }
+      .btn { padding: 0.42rem 0.55rem; font-size: 0.875rem; }
+      .btn .g { display: none; }
+      .hud { left: 1.25rem; right: 1.25rem; top: auto; bottom: 0.9rem; width: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem 0.75rem; }
       .cam, .mem { aspect-ratio: 16 / 10; }
       .hud figcaption { font-size: 0.6875rem; margin-top: 0.2rem; flex-direction: column; gap: 0; line-height: 1.35; }
-      .hud figcaption span:empty { display: none; }
       .status { grid-column: 1 / -1; font-size: 0.75rem; }
+      body.room-open .hud { display: none; }
       .bb span { font-size: 0.5625rem; }
       .tag { font-size: 0.625rem; }
       .panel { padding: 1.5rem 1.25rem 3rem; }
@@ -155,7 +178,7 @@
       .panel li a { grid-column: 1; font-size: 1.25rem; }
       .panel .links-big { font-size: 1.25rem; gap: 0.5rem 1.5rem; }
     }
-    @media (max-height: 760px) and (min-width: 900px) { .mem { aspect-ratio: 2 / 1; } .cam { aspect-ratio: 2 / 1; } }
+    @media (max-height: 800px) and (min-width: 900px) { body:not(.room-open) .hud .mem { aspect-ratio: 2 / 1; } }
     @media (prefers-reduced-motion: reduce) {
       .panel, body.room-open .panel { transition: none; }
       body.room-open .room:not([hidden]) .rise { animation: none; }
@@ -167,36 +190,36 @@
 <body>
   <canvas id="world" aria-hidden="true"></canvas>
 
-  <aside class="side">
-    <header class="top">
+  <header class="top">
+    <div>
       <!-- ✏️ 이름과 한 줄 -->
       <h1>Seoyeon Park</h1>
       <p class="line">I build robots that remember where things are.</p>
-      <!-- ✏️ Google Scholar / CV 주소를 본인 것으로 -->
-      <nav class="menu">
-        <a class="btn" href="#about" data-room="about">About</a>
-        <a class="btn" href="#papers" data-room="papers">Papers</a>
-        <a class="btn" href="https://scholar.google.com/" target="_blank" rel="noopener">Google Scholar <span class="ext" aria-hidden="true">↗</span></a>
-        <a class="btn" href="cv.pdf" target="_blank" rel="noopener">CV <span class="ext" aria-hidden="true">↗</span></a>
-        <a class="btn" href="#contact" data-room="contact">Contact</a>
-      </nav>
-    </header>
-
-    <div class="hud" aria-hidden="true">
-      <figure>
-        <div class="cam" id="cam"></div>
-        <figcaption><b>Robot camera</b><span>RGB only</span></figcaption>
-      </figure>
-      <figure>
-        <canvas class="mem" id="mem"></canvas>
-        <figcaption><b>Spatial memory</b><span id="memstat"></span></figcaption>
-      </figure>
-      <div class="status">
-        <p id="status">Waking up…</p>
-        <button id="reset">Forget this map</button>
-      </div>
     </div>
-  </aside>
+    <!-- ✏️ Google Scholar / CV 주소를 본인 것으로 -->
+    <nav class="menu">
+      <a class="btn" href="#about" data-room="about">About</a>
+      <a class="btn" href="#papers" data-room="papers">Papers</a>
+      <a class="btn" href="https://scholar.google.com/" target="_blank" rel="noopener"><span class="g">Google </span>Scholar <span class="ext" aria-hidden="true">↗</span></a>
+      <a class="btn" href="cv.pdf" target="_blank" rel="noopener">CV <span class="ext" aria-hidden="true">↗</span></a>
+      <a class="btn" href="#contact" data-room="contact">Contact</a>
+    </nav>
+  </header>
+
+  <div class="hud" aria-hidden="true">
+    <figure>
+      <canvas class="mem" id="mem"></canvas>
+      <figcaption><b>Spatial memory</b><span id="memstat"></span></figcaption>
+    </figure>
+    <figure>
+      <div class="cam" id="cam"></div>
+      <figcaption><b>Robot camera</b><span id="camstat">RGB only</span></figcaption>
+    </figure>
+    <div class="status">
+      <p id="status">Waking up…</p>
+      <button id="reset">Forget this map</button>
+    </div>
+  </div>
 
   <!-- 메모리 그래프의 장소 이름 (표시만, 클릭 안 됨) -->
   <span class="node" data-node="about">About</span>
@@ -286,13 +309,13 @@
       const BG = new THREE.Color(css.getPropertyValue("--bg").trim());
       const INK = new THREE.Color(css.getPropertyValue("--ink").trim());
       const SIG = new THREE.Color(css.getPropertyValue("--signal").trim());
-      const UNSEEN = new THREE.Color("#C5C7C0");     // 로봇이 아직 못 본 물체 색
+      const UNSEEN = new THREE.Color("#D6D8D2");     // 로봇이 아직 못 본 물체 색
       renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
       const scene = new THREE.Scene();
-      scene.add(new THREE.HemisphereLight(0xffffff, 0xb9bbb4, 2.2));
+      scene.add(new THREE.HemisphereLight(0xffffff, 0xcfd1ca, 2.3));
       const sun = new THREE.DirectionalLight(0xffffff, 1.6);
       sun.position.set(-3, 10, 5);
       sun.castShadow = true;
@@ -320,10 +343,10 @@
       seg(x0, 1.5, 6, 1.5);
       seg(-2, -4, -2, 1.5); seg(2, -4, 2, 1.5);
 
-      const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), new THREE.MeshLambertMaterial({ color: "#EEEFEA" }));
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), new THREE.MeshLambertMaterial({ color: "#FAFAF8" }));
       floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
       scene.add(floor);
-      const wallMat = new THREE.MeshLambertMaterial({ color: "#B7BAB2" });
+      const wallMat = new THREE.MeshLambertMaterial({ color: "#CDD0C9" });
       for (const w of walls) {
         const L = Math.hypot(w.x2 - w.x1, w.z2 - w.z1);
         const m = new THREE.Mesh(new THREE.BoxGeometry(L + 0.1, 0.55, 0.1), wallMat);
@@ -973,31 +996,41 @@
       const TILT = THREE.MathUtils.degToRad(34);
       let regions = null, openT = 0;
       const memEl = document.getElementById("mem"), memCtx = memEl.getContext("2d"), memStat = document.getElementById("memstat");
+      const hudEl = document.querySelector(".hud");
+      const rootStyle = document.documentElement.style;
       function layout() {
         W = innerWidth; Hh = innerHeight;
         renderer.setSize(W, Hh, false);
         camera.aspect = W / Hh;
         camRect = camEl.getBoundingClientRect();
-        eye.aspect = camRect.width / camRect.height; eye.updateProjectionMatrix();
+        if (camRect.width) { eye.aspect = camRect.width / camRect.height; eye.updateProjectionMatrix(); }
         const wide = W >= 900;
-        const sideW = wide ? document.querySelector(".side").offsetWidth : 0;
-        const headB = document.querySelector(".top").getBoundingClientRect().bottom;
-        const hudTop = document.querySelector(".hud").getBoundingClientRect().top;
+        const head = document.querySelector(".top").getBoundingClientRect().bottom;
+        rootStyle.setProperty("--head", head + "px");
         let sheetTop;
         if (wide) {
-          sheetTop = Math.max(headB + 28, Hh * 0.3);
-          regions = { closed: { x: sideW, y: 12, w: W - sideW - 24, h: Hh - 24 },
-                      open:   { x: sideW, y: 10, w: W - sideW - 24, h: sheetTop - 20 } };
+          const band = Math.max(220, Math.min(330, Hh * 0.3));
+          const sceneOpen = Math.round(W * 0.34);
+          sheetTop = head + band + 24;
+          rootStyle.setProperty("--band", band + "px");
+          rootStyle.setProperty("--scene-open", sceneOpen + "px");
+          const left = 40 + 340 + 28;
+          regions = { closed: { x: left, y: head, w: W - left - 20, h: Hh - head - 16 },
+                      open:   { x: W - sceneOpen - 24, y: head + 4, w: sceneOpen, h: band } };
         } else {
-          sheetTop = headB + Math.min(180, Hh * 0.22);
-          regions = { closed: { x: 0, y: headB, w: W, h: hudTop - headB - 8 },
-                      open:   { x: 0, y: headB - 4, w: W, h: sheetTop - headB } };
+          const hudTop = document.querySelector(".hud").getBoundingClientRect().top || Hh * 0.75;
+          sheetTop = head + Math.min(180, Hh * 0.22);
+          regions = { closed: { x: 0, y: head, w: W, h: hudTop - head - 8 },
+                      open:   { x: 0, y: head - 4, w: W, h: sheetTop - head } };
         }
-        document.documentElement.style.setProperty("--sheet-top", sheetTop + "px");
-        const mr = memEl.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2);
-        memEl.width = Math.round(mr.width * dpr); memEl.height = Math.round(mr.height * dpr);
-        memCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        rootStyle.setProperty("--sheet-top", sheetTop + "px");
+        sizeMem();
         fit(openT);
+      }
+      function sizeMem() {
+        const mr = memEl.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2);
+        const w = Math.round(mr.width * dpr), h = Math.round(mr.height * dpr);
+        if (w && (memEl.width !== w || memEl.height !== h)) { memEl.width = w; memEl.height = h; memCtx.setTransform(dpr, 0, 0, dpr, 0, 0); }
       }
       function fit(t) {
         const e = t * t * (3 - 2 * t), a = regions.closed, b = regions.open;
@@ -1013,7 +1046,8 @@
       }
       addEventListener("resize", layout);
       if (document.fonts) document.fonts.ready.then(layout);
-      new ResizeObserver(() => layout()).observe(document.querySelector(".side"));
+      new ResizeObserver(() => layout()).observe(document.querySelector(".top"));
+      new ResizeObserver(() => sizeMem()).observe(memEl);
       layout();
 
       /* =========================================================
@@ -1077,7 +1111,7 @@
         const c = memCtx;
         c.clearRect(0, 0, cw, ch);
         c.lineCap = "round"; c.lineJoin = "round";
-        c.strokeStyle = "#B7BAB2"; c.lineWidth = 2;
+        c.strokeStyle = "#C9CBC4"; c.lineWidth = 2;
         c.beginPath(); for (const w of walls) { c.moveTo(X(w.x1), Z(w.z1)); c.lineTo(X(w.x2), Z(w.z2)); } c.stroke();
         // 지나간 길
         if (trail.length > 1) {
@@ -1187,19 +1221,20 @@
         renderer.setClearColor(BG);
         renderer.render(scene, camera);
         const cr = camEl.getBoundingClientRect();
-        if (cr.width !== camRect.width || cr.height !== camRect.height) { eye.aspect = cr.width / cr.height; eye.updateProjectionMatrix(); }
+        if (cr.width && (cr.width !== camRect.width || cr.height !== camRect.height)) { eye.aspect = cr.width / cr.height; eye.updateProjectionMatrix(); }
         camRect = cr;
-        if (camRect.width > 0 && openT < 0.5) {
+        const hudOn = parseFloat(getComputedStyle(hudEl).opacity) > 0.3 && hudEl.getClientRects().length > 0;
+        if (camRect.width > 0 && hudOn) {
           const y = Hh - camRect.bottom;
           renderer.setScissorTest(true);
           renderer.setViewport(camRect.left, y, camRect.width, camRect.height);
           renderer.setScissor(camRect.left, y, camRect.width, camRect.height);
-          renderer.setClearColor("#F4F4F0");
+          renderer.setClearColor("#F6F6F3");
           renderer.render(scene, eye);
           drawBoxes();
         }
 
-        if (openT < 0.5) drawMemory();
+        if (hudOn) drawMemory();
         if (memDirty && now - saveAt > 1500) { save(); saveAt = now; memDirty = false; }
         if (!document.hidden) requestAnimationFrame(frame);
       }
