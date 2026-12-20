@@ -187,16 +187,18 @@
       main { gap: 0; padding: 0.75rem 0 2.5rem; }
       /* 장면 · 로봇 카메라 · 공간 그래프를 한 줄에 */
       .dock { margin: 0 -0.875rem; }
-      .card { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr) minmax(0, 1fr); border-left: 0; border-right: 0; }
+      .card { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); border-left: 0; border-right: 0; }
       .status-m { display: block; grid-column: 1 / -1; position: relative; z-index: 1; margin: 0; padding: 0.5rem 0.875rem 0.45rem; border-bottom: 1px solid var(--rule); font-size: 0.875rem; font-weight: 600; color: var(--ink); line-height: 1.35; min-height: 2.15rem; }
       .view, .pip { position: relative; z-index: 1; }
       .top-row { display: contents; }
       .view, .pip, .graph { padding: 0.45rem 0.5rem 0.5rem; }
       .view { padding-left: 0.875rem; }
-      .graph { padding-right: 0.875rem; }
+      .pip, .graph { padding-right: 0.875rem; }
       .view { height: auto; }
       .view::before { content: "Overview"; display: block; font-size: 0.6875rem; font-weight: 700; line-height: 1.3; color: var(--ink); margin-bottom: 0.3rem; }
-      .view::after { content: ""; display: block; aspect-ratio: 16 / 10; }
+      .view { grid-column: 1; grid-row: 2 / span 2; }
+      .pip { grid-column: 2; grid-row: 2; }
+      .graph { grid-column: 2; grid-row: 3; }
       .status { display: none; }
       .node { font-size: 0.5rem; padding: 0 0.2rem; }
       .pip { border-left: 1px solid var(--rule); }
@@ -205,7 +207,7 @@
       .head2 b span, .pip .head2 span, .head2 button.reset, .gsub, .graph-body > div { display: none; }
       .cam { aspect-ratio: 10 / 7; }
       .bb span { font-size: 0.5rem; padding: 0 0.15rem; }
-      .graph { border-top: 0; border-left: 1px solid var(--rule); }
+      .graph { border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
       .graph-body { grid-template-columns: 1fr; gap: 0; }
       .content { min-height: 0 !important; }
       h2 { font-size: 1.375rem; margin-bottom: 0.9rem; }
@@ -1202,7 +1204,7 @@
         renderer.setSize(W, Hh, false);
         camera.aspect = W / Hh;
         const v = rel(viewEl);
-        const region = v.h < 200 ? { x: v.x + 4, y: v.y + 22, w: v.w - 8, h: v.h - 26 } : { x: v.x + 8, y: v.y + 30, w: v.w - 16, h: v.h - 40 };
+        const region = (v.h < 200 || v.w < 320) ? { x: v.x + 12, y: v.y + 26, w: v.w - 22, h: v.h - 32 } : { x: v.x + 8, y: v.y + 30, w: v.w - 16, h: v.h - 40 };
         const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
         const fw = region.w / W, fh = region.h / Hh;
         const D = Math.max(12.6 / (fw * 2 * tan * camera.aspect), (8.2 * Math.cos(TILT) + 2.3 * Math.sin(TILT)) / (fh * 2 * tan)) * 1.02;
