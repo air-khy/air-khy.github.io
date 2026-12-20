@@ -47,8 +47,6 @@
     h1 { transition: color .35s ease; }
     .name-anim .site h1 { color: transparent; }
     .name-fx { position: absolute; pointer-events: none; z-index: 5; }
-    .name-box { position: absolute; pointer-events: none; border: 1.5px solid var(--signal); opacity: 0; transition: opacity .3s; }
-    .name-box span { position: absolute; left: -1.5px; bottom: 100%; background: var(--signal); color: #fff; font-size: 0.6875rem; padding: 0.05rem 0.3rem; white-space: nowrap; }
     .role { margin: 0.35rem 0 0; color: var(--muted); font-size: 1rem; }
     .menu { display: flex; gap: 0.4rem; flex-wrap: nowrap; }
     .btn {
@@ -2007,7 +2005,7 @@
       kick();
     }
   </script>
-  <!-- 첫 화면: 이름이 흩어진 조각에서 모여 글자가 되고, 로봇처럼 "인식" 박스가 잠깐 뜸 -->
+  <!-- 첫 화면: 이름이 흩어진 조각에서 모여 글자가 됨 -->
   <script type="module">
     import * as THREE from "three";
     const root = document.documentElement, h1 = document.querySelector(".site h1");
@@ -2070,10 +2068,6 @@
       const cv = r.domElement; cv.className = "name-fx";
       cv.style.left = (hb.left - pb.left - PAD) + "px"; cv.style.top = (hb.top - pb.top - PAD) + "px";
       host.appendChild(cv);
-      const box = document.createElement("div"); box.className = "name-box";
-      box.style.left = (hb.left - pb.left - 6) + "px"; box.style.top = (hb.top - pb.top - 3) + "px";
-      box.style.width = (hb.width + 12) + "px"; box.style.height = (hb.height + 6) + "px";
-      box.innerHTML = "<span>person · Hanyoung Kim 0.99</span>"; host.appendChild(box);
 
       const T = 1.85, t0 = performance.now();
       (function frame(now) {
@@ -2081,9 +2075,7 @@
         if (t < T) return requestAnimationFrame(frame);
         done();                                   // 진짜 글자를 보이게 하고 조각은 사라짐
         cv.style.transition = "opacity .35s"; cv.style.opacity = "0";
-        box.style.opacity = "1";
-        setTimeout(() => { box.style.transition = "opacity .6s"; box.style.opacity = "0"; }, 1300);
-        setTimeout(() => { cv.remove(); box.remove(); r.dispose(); }, 2200);
+        setTimeout(() => { cv.remove(); r.dispose(); }, 600);
       })(t0);
     }
   </script>
