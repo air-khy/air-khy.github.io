@@ -1981,6 +1981,65 @@
         })(t0);
       }
 
+      const QS = new URLSearchParams(location.search);
+      const fxOn = (k) => (QS.get("fx") || "").split(",").includes(String(k));
+      // 2) 방문자의 실제 시각에 맞춘 빛: 아침 햇살 → 한낮 → 노을 → 밤(스탠드 불)
+      if (fxOn(2)) {
+        // 천장 조명: 방마다 테이블 위에 펜던트 등. 저녁이 되면 켜짐
+        const ceil = [], bulbs = [];
+        const cordMat = new THREE.MeshStandardMaterial({ color: "#3A3530", roughness: 0.6 });
+        const shadeMat = new THREE.MeshStandardMaterial({ color: "#EDE4D6", roughness: 0.7, side: THREE.DoubleSide });
+        for (const [x, z] of [[-4.35, -0.85], [0, -1.25], [3.45, -0.15], [-2.6, 2.75], [2.6, 2.75]]) {
+          const g = new THREE.Group(); g.position.set(x, 0, z);
+          const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 6), cordMat); cord.position.y = 2.25;
+          const shade = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.13, 24, 1, true), shadeMat); shade.position.y = 2.06;
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshStandardMaterial({ color: "#FFF4E0", emissive: new THREE.Color("#FFD9A0"), emissiveIntensity: 0 }));
+          bulb.position.y = 2.0; bulbs.push(bulb.material);
+          g.add(cord, shade, bulb); scene.add(g);
+          const l = new THREE.PointLight(0xFFD7A8, 0, 6, 1.4); l.position.set(x, 1.95, z); scene.add(l); ceil.push(l);
+        }
+        const N = ["#8FA6E0", 0.18, [-0.5, 1.0], "#FFE4C8", "#7A6858", 0.62, 0.2, 2.6, 1.5, "#9DB4FF", 0.0, "#2B3958", 7.5, 2.2];
+        const KEYS = [
+          [0, ...N], [5.2, ...N],
+          [6.6, "#FFD6B8", 1.6, [1.25, 0.2], "#FFEADC", "#C8BAA8", 0.78, 0.22, 1.4, 0.7, "#FFD8B0", 0.3, "#F4D6BE", 1.0, 0.5],
+          [9, "#FFEFD8", 2.3, [0.8, 0.6], "#FFF5E8", "#CDBFA8", 0.9, 0.3, 0.5, 0.25, "#FFEFC6", 0.32, "#D6E8F5", 0, 0],
+          [13, "#FFF7EC", 2.5, [0.0, 1.2], "#FFF8F0", "#CDBFA8", 1.0, 0.32, 0.3, 0.2, "#FFF4D6", 0.22, "#D3E6F6", 0, 0],
+          [16.4, "#FFE0B6", 2.3, [-0.8, 0.6], "#FFEFDA", "#CDBFA8", 0.9, 0.3, 0.8, 0.35, "#FFDFA6", 0.36, "#E6E2D6", 0, 0],
+          [18.2, "#FFB27E", 2.1, [-1.25, 0.2], "#FFE2CA", "#BBA690", 0.72, 0.24, 1.8, 0.85, "#FFB878", 0.4, "#FFC398", 2.5, 1.0],
+          [19.6, "#D9786E", 0.5, [-1.45, 0.06], "#F2D6C4", "#7A6858", 0.58, 0.18, 3.0, 1.4, "#FF9A70", 0.12, "#5F5C8E", 6.0, 1.8],
+          [21, ...N], [24, ...N]
+        ];
+        const shades = []; scene.traverse((m) => { if (m.isMesh && m.material.emissive && m.material.emissiveIntensity > 0 && !bulbs.includes(m.material)) shades.push(m.material); });
+        const c1 = new THREE.Color(), c2 = new THREE.Color();
+        const mixC = (a, b, t, out) => out.copy(c1.set(a)).lerp(c2.set(b), t);
+        const tag = document.createElement("span"); tag.className = "fx-clock"; viewEl.appendChild(tag);
+        const st = document.createElement("style");
+        st.textContent = ".fx-clock { position: absolute; right: 0.9rem; top: 0.7rem; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }";
+        document.head.appendChild(st);
+        const phase = (h) => h < 5.2 || h >= 21 ? "night" : h < 7.5 ? "sunrise" : h < 11 ? "morning" : h < 15 ? "midday" : h < 17.4 ? "afternoon" : h < 19 ? "golden hour" : "dusk";
+        function applyLight() {
+          const now = new Date(), fixed = QS.get("hour");
+          const h = fixed != null ? parseFloat(fixed) : now.getHours() + now.getMinutes() / 60;
+          let k = 0; while (k < KEYS.length - 2 && KEYS[k + 1][0] <= h) k++;
+          const A = KEYS[k], B = KEYS[k + 1], t = Math.min(1, Math.max(0, (h - A[0]) / (B[0] - A[0])));
+          const L = (i) => A[i] + (B[i] - A[i]) * t;
+          mixC(A[1], B[1], t, sun.color); sun.intensity = L(2);
+          const az = A[3][0] + (B[3][0] - A[3][0]) * t, el = A[3][1] + (B[3][1] - A[3][1]) * t;
+          sun.position.set(Math.sin(az) * Math.cos(el) * 12, Math.sin(el) * 12 + 1.5, Math.cos(az) * Math.cos(el) * 8 + 2);
+          mixC(A[4], B[4], t, hemi.color); mixC(A[5], B[5], t, hemi.groundColor); hemi.intensity = L(6);
+          scene.environmentIntensity = L(7);
+          for (const l of lamps) l.intensity = L(8);
+          for (const m of shades) m.emissiveIntensity = L(9);
+          mixC(A[10], B[10], t, sunMat.color); sunMat.opacity = L(11);
+          mixC(A[12], B[12], t, glassMat.color);
+          for (const l of ceil) l.intensity = L(13);
+          for (const m of bulbs) m.emissiveIntensity = L(14);
+          const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 60);
+          tag.textContent = `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")} · ${phase(h)}`;
+        }
+        applyLight(); setInterval(applyLight, 60000);
+      }
+
       rebuildGraph();
       setupGraph();
 
