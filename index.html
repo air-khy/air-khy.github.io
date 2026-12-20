@@ -829,7 +829,7 @@
               // 눈: 얼굴 곡면 방향으로 돌린 납작한 타원을 표면에 반쯤 묻어서 붙임
               const eg = new THREE.Group(); eg.position.y = 0.008; eg.rotation.y = -s * 0.42; h.add(eg);
               S(eg, 0.027, "#2A1E16", 0.0865, 0, 0, 0.3, 1.0, 1, 24);                               // 눈 테두리
-              const ir = S(eg, 0.0245, "#C9BC78", 0.089, 0, 0, 0.3, 1.0, 1, 24);                  // 연한 호박빛 홍채
+              const ir = S(eg, 0.0245, "#FBF8F1", 0.089, 0, 0, 0.3, 1.0, 1, 24);                  // 연한 호박빛 홍채
               ir.material.roughness = 0.2;
               const pu = S(eg, 0.0135, "#17100C", 0.096, 0, 0, 0.12, 1.05, 1, 20);               // 동공
               pu.material.roughness = 0.1;
@@ -842,7 +842,7 @@
             const pts = [];
             for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
               const y0 = -0.028 - k * 0.008;
-              pts.push(new THREE.Vector3(0.09, y0, s * 0.03), new THREE.Vector3(0.1, y0 - 0.006 + k * 0.006, s * (0.13 + k * 0.006)));
+              pts.push(new THREE.Vector3(0.09, y0, s * 0.03), new THREE.Vector3(0.098, y0 - 0.005 + k * 0.005, s * (0.095 + k * 0.004)));
             }
             for (const s of [-1, 1]) {                                                         // 볼터치: 볼 곡면에 붙인 얇은 원
               const bg = new THREE.Group(); bg.position.y = -0.018; bg.rotation.y = -s * 0.75; h.add(bg);
@@ -1008,7 +1008,7 @@
         ["achair2", "about", "armchair", 0.86, -2.7, 0.75, -H, (g) => make.sofa(g, 0.85, 0.8, "#6E7F6A", false)],
         ["plant4", "about", "plant", 0.87, -5.55, 1.1, 0, (g) => make.plant(g, 0.85)],
         ["art1", "about", "painting", 0.91, -5.93, -0.9, H, (g) => make.painting(g, 1.0, 0.62, "sea")],
-        ["cat", "about", "cat", 0.93, -4.9, -0.45, -0.6, (g) => make.cat(g)],   // 소파와 테이블 사이(로봇 길을 막지 않는 자리)
+        ["cat", "about", "cat", 0.93, -5.0, -0.15, -0.85, (g) => make.cat(g)],   // 소파와 테이블 사이(로봇 길을 막지 않는 자리)
         ["vase1", "about", "vase", 0.80, -4.35, -0.85, 0, (g) => { make.vase(g); g.children.forEach((c) => c.position.y += 0.42); }],
 
         // Papers: 도서관
@@ -2083,7 +2083,7 @@
         ov.appendChild(r2.domElement); document.body.appendChild(ov);
         const cam2 = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 100);
         cam2.layers.enable(OVERLAY);                         // 위에서 보는 낮은 벽과 로봇도 보이게
-        const T0 = 1.5, TB = 1.0, T1 = 2.8, T2 = 1.4, t0 = performance.now() + (T0 + TB) * 1000;   // 노벨이 클로즈업 → 집 한 바퀴 → 카드로
+        const T0 = 1.8, TB = 1.6, T1 = 2.6, T2 = 1.4, t0 = performance.now() + (T0 + TB) * 1000;   // 노벨이 클로즈업 → 집 한 바퀴 → 카드로
         const nob = byId.cat, nh = -nob.g.rotation.y, head = new THREE.Vector3(nob.x + Math.cos(nh) * 0.24, 0.3, nob.z + Math.sin(nh) * 0.24);
         const side = nh + 0.45, cq = new THREE.Quaternion(), oq = new THREE.Quaternion(), cp = new THREE.Vector3();
         function closePose(k) {                               // 노벨이 얼굴 앞에서 천천히 뒤로 물러남
@@ -2111,15 +2111,12 @@
           const tc = t + T0 + TB;
           tag.style.opacity = tc < 0.3 ? tc / 0.3 : tc < T0 ? 1 : Math.max(0, 1 - (tc - T0) / 0.5);
           if (tc < T0) closePose(tc / T0);
-          else if (t < 0) {                                   // 클로즈업에서 집 전체로 부드럽게 넘어감
-            const k = (tc - T0) / TB, e = k * k * (3 - 2 * k);
-            closePose(1); cp.copy(cam2.position); cq.copy(cam2.quaternion);
-            orbitPose(0); oq.copy(cam2.quaternion);
-            const op = cam2.position.clone(), mid = cp.clone().add(op).multiplyScalar(0.5); mid.y = Math.max(cp.y, op.y) + 1.5;   // 벽을 뚫지 않게 위로 솟았다가 내려옴
-            cam2.position.set(0, 0, 0).addScaledVector(cp, (1 - e) * (1 - e)).addScaledVector(mid, 2 * e * (1 - e)).addScaledVector(op, e * e);
-            cam2.lookAt(new THREE.Vector3(head.x, 0.25, head.z).lerp(target, e));   // 바라보는 곳도 노벨이 → 집 가운데로
+          else if (t < 0) {                                   // 노벨이는 천천히 페이드아웃 → 집 전체가 페이드인
+            const k = (tc - T0) / TB;
+            if (k < 0.55) { closePose(1 + k * 0.3); r2.domElement.style.opacity = String(1 - k / 0.55); }
+            else { orbitPose(0); r2.domElement.style.opacity = String((k - 0.55) / 0.45); }
           }
-          else if (t < T1) { orbitPose(t / T1); }
+          else if (t < T1) { orbitPose(t / T1); r2.domElement.style.opacity = "1"; }
           else {
             if (!p0.lengthSq()) { orbitPose(1); p0.copy(cam2.position); q0.copy(cam2.quaternion); camera.updateMatrixWorld(); camera.getWorldPosition(endPos); camera.getWorldQuaternion(endQ); root.classList.add("fx-reveal"); }
             const u = ease(Math.min(1, (t - T1) / T2)), vr = canvas.getBoundingClientRect(), V = camera.view;
