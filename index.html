@@ -775,68 +775,102 @@
           part(g, B(w + 0.06, h + 0.06, 0.035), DARK, 0, 1.4, 0.018);
           const art = part(g, B(w, h, 0.004), "#FFFFFF", 0, 1.4, 0.037); art.material.map = tex; art.castShadow = false;
         },
-        cat(g) {                                          // 노벨이(포스텍 고양이): 갈색 줄무늬, 하얀 가슴·주둥이·발, 초록 눈
-          const fur = "#B8966E", stripe = "#4F3C2B", white = "#F4EFE7", pink = "#E39A9A", eye = "#9DB45A", dark = "#1E1A16";
+        cat(g) {                                          // 노벨이(포스텍 고양이): 갈색 고등어 무늬, 하얀 가슴·주둥이·발, 초록 눈
+          const fur = "#B08E68", white = "#F3EEE6", pink = "#E49A9A", dark = "#2A2018";
           const sleep = new THREE.Group(), walk = new THREE.Group(); g.add(sleep, walk);
-          // 줄무늬 털 무늬 (캔버스로 그림). V: 세로줄(공 모양 몸·머리), H: 가로줄(원통 몸·꼬리 → 고리 무늬)
-          const tabby = (horiz) => {
-            const cv = document.createElement("canvas"); cv.width = 256; cv.height = 128; const x = cv.getContext("2d");
-            x.fillStyle = fur; x.fillRect(0, 0, 256, 128);
-            for (let i = 0; i < 2600; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? "60,44,30" : "190,160,120"},${Math.random() * 0.18})`; x.fillRect(Math.random() * 256, Math.random() * 128, 2, 2); }
-            x.strokeStyle = "rgba(70,52,36,0.5)"; x.lineCap = "round";
-            const n = horiz ? 7 : 14;
-            for (let k = 0; k < n; k++) {
-              x.lineWidth = 2 + Math.random() * 3; x.beginPath();
-              for (let t = 0; t <= 1.001; t += 0.1) {
-                const w = Math.sin(t * 9 + k) * 3;
-                if (horiz) x.lineTo(t * 256, (k + 0.5) / n * 128 + w); else x.lineTo((k + 0.5) / n * 256 + w, t * 128);
-              }
+          // 털 무늬: 등은 진하고, 옆구리엔 물결 줄무늬, 배는 하얗게 (공 모양: 위=등, 아래=배, 앞=u 0.5)
+          function furTex(kind) {
+            const W = 512, H = 256, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
+            x.fillStyle = fur; x.fillRect(0, 0, W, H);
+            const gr = x.createLinearGradient(0, 0, 0, H);
+            gr.addColorStop(0, "rgba(74,54,36,0.75)"); gr.addColorStop(0.2, "rgba(74,54,36,0.15)"); gr.addColorStop(0.5, "rgba(0,0,0,0)");
+            x.fillStyle = gr; x.fillRect(0, 0, W, H);
+            for (let i = 0; i < 9000; i++) { const l = Math.random() < 0.5; x.fillStyle = l ? "rgba(225,200,160,0.22)" : "rgba(60,42,28,0.2)"; x.fillRect(Math.random() * W, Math.random() * H, 1, 3); }
+            x.strokeStyle = "rgba(70,50,34,0.6)"; x.lineCap = "round";
+            if (kind === "body") for (let k = 0; k < 16; k++) {           // 옆구리 줄무늬 (등에서 배 쪽으로 가늘어짐)
+              const u = (k + Math.random() * 0.4) / 16 * W; x.lineWidth = 4 + Math.random() * 3; x.beginPath();
+              for (let v = 0.06; v < 0.55; v += 0.04) x.lineTo(u + Math.sin(v * 12 + k) * 9, v * H);
               x.stroke();
             }
-            const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
-          };
-          const texV = tabby(false), texH = tabby(true);
-          const furry = (m, tex) => { m.material.map = tex; m.userData.real = new THREE.Color("#FFFFFF"); m.material.needsUpdate = true; return m; };
-          const S = (grp, r, c, x, y, z, sx = 1, sy = 1, sz = 1, ws = 16) => { const p = part(grp, new THREE.SphereGeometry(r, ws, Math.round(ws * 0.7)), c, x, y, z); p.scale.set(sx, sy, sz); return p; };
-          function head(grp, x, y, z) {                    // 머리: 둥근 얼굴, 하얀 주둥이, 분홍 코, 초록 눈, 삼각 귀
-            const h = new THREE.Group(); h.position.set(x, y, z); grp.add(h);
-            furry(S(h, 0.085, fur, 0, 0, 0, 1, 0.9, 1.08, 20), texV);
-            S(h, 0.045, white, 0.062, -0.03, 0, 0.8, 0.7, 1.25);                     // 주둥이·턱
-            S(h, 0.03, white, 0.05, 0.005, 0, 0.6, 1.4, 0.6);                        // 콧등 하얀 줄
-            S(h, 0.011, pink, 0.098, -0.012, 0, 0.7, 0.7, 1.1, 8);                   // 코
-            for (const s of [-1, 1]) {
-              S(h, 0.019, eye, 0.064, 0.022, s * 0.037, 0.6, 1, 1, 10);              // 눈
-              S(h, 0.009, dark, 0.075, 0.022, s * 0.038, 0.5, 1.3, 0.6, 8);          // 동공
-              const e = part(h, new THREE.ConeGeometry(0.034, 0.07, 3), fur, -0.01, 0.08, s * 0.048); e.rotation.set(s * 0.3, Math.PI / 6, 0);
-              const ei = part(h, new THREE.ConeGeometry(0.019, 0.045, 3), pink, 0.004, 0.074, s * 0.046); ei.rotation.set(s * 0.3, Math.PI / 6, 0);
+            if (kind === "ring") for (let k = 0; k < 6; k++) { x.lineWidth = 9; x.beginPath(); x.moveTo(0, (k + 0.5) / 6 * H); x.lineTo(W, (k + 0.5) / 6 * H); x.stroke(); }
+            if (kind === "head") {                                          // 이마의 M 무늬와 뺨 줄
+              for (const du of [-0.05, -0.017, 0.017, 0.05]) { x.lineWidth = 6; x.beginPath(); x.moveTo((0.5 + du) * W, 0.08 * H); x.lineTo((0.5 + du * 1.3) * W, 0.36 * H); x.stroke(); }
+              for (const su of [0.3, 0.7]) for (const dv of [0.45, 0.53]) { x.lineWidth = 4; x.beginPath(); x.moveTo((su - 0.06) * W, dv * H); x.lineTo((su + 0.06) * W, (dv + 0.03) * H); x.stroke(); }
             }
+            const bg = x.createLinearGradient(0, 0, 0, H);                 // 배와 턱 아래는 하얗게
+            bg.addColorStop(kind === "ring" ? 1 : 0.6, "rgba(243,238,230,0)"); bg.addColorStop(kind === "ring" ? 1 : 0.78, "rgba(243,238,230,1)");
+            if (kind !== "ring") { x.fillStyle = bg; x.fillRect(0, 0, W, H); }
+            const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+          }
+          const tBody = furTex("body"), tHead = furTex("head"), tRing = furTex("ring");
+          const mat = (m, tex) => { m.material.map = tex; m.userData.real = new THREE.Color("#FFFFFF"); return m; };
+          const S = (grp, r, c, x, y, z, sx = 1, sy = 1, sz = 1, seg = 20) => { const p = part(grp, new THREE.SphereGeometry(r, seg, Math.round(seg * 0.75)), c, x, y, z); p.scale.set(sx, sy, sz); return p; };
+          const furS = (grp, r, x, y, z, sx, sy, sz, tex = tBody) => mat(S(grp, r, fur, x, y, z, sx, sy, sz, 24), tex);
+
+          function head(grp, x, y, z, sleepy) {
+            const h = new THREE.Group(); h.position.set(x, y, z); grp.add(h);
+            furS(h, 0.095, 0, 0, 0, 0.95, 0.9, 1.1, tHead);                                   // 머리 (크고 둥글게)
+            for (const s of [-1, 1]) furS(h, 0.055, 0.02, -0.03, s * 0.05, 1, 0.85, 1, tHead);  // 볼살
+            S(h, 0.026, white, 0.08, -0.032, 0.017, 0.9, 0.8, 1);                               // 수염 패드 (좌우)
+            S(h, 0.026, white, 0.08, -0.032, -0.017, 0.9, 0.8, 1);
+            S(h, 0.03, white, 0.06, -0.06, 0, 1, 0.6, 1.1);                                  // 턱
+            S(h, 0.024, white, 0.075, -0.002, 0, 0.7, 1.5, 0.55);                                 // 콧등 하얀 줄
+            const nose = part(h, new THREE.ConeGeometry(0.012, 0.012, 3), pink, 0.104, -0.014, 0); nose.rotation.set(0, 0, Math.PI);   // 역삼각 코
+            for (const s of [-1, 1]) {
+              S(h, 0.026, "#F6F1E4", 0.068, 0.018, s * 0.04, 0.45, 1, 1, 16);                       // 눈 흰자 테두리
+              S(h, 0.023, "#A9BE62", 0.074, 0.018, s * 0.04, 0.45, 1, 1, 16);                       // 크고 둥근 초록 눈
+              S(h, 0.014, dark, 0.083, 0.018, s * 0.04, 0.3, 1.05, 1, 12);                          // 동공
+              S(h, 0.0055, "#FFFFFF", 0.087, 0.026, s * 0.034, 1, 1, 1, 6);                         // 눈빛
+              const ear = new THREE.Group(); ear.position.set(-0.008, 0.07, s * 0.056); ear.rotation.set(s * 0.3, 0, -0.08); h.add(ear);
+              const eo = part(ear, new THREE.ConeGeometry(0.042, 0.075, 14), fur, 0, 0.03, 0); eo.scale.set(0.5, 1, 1);
+              const ei = part(ear, new THREE.ConeGeometry(0.029, 0.055, 14), pink, 0.012, 0.025, 0); ei.scale.set(0.32, 1, 1);
+            }
+            // 수염: 얇은 흰 선
+            const pts = [];
+            for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
+              const y0 = -0.028 - k * 0.008;
+              pts.push(new THREE.Vector3(0.09, y0, s * 0.03), new THREE.Vector3(0.1, y0 - 0.006 + k * 0.006, s * (0.13 + k * 0.006)));
+            }
+            const wh = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: "#FFFFFF", transparent: true, opacity: 0.85 }));
+            h.add(wh);
             return h;
           }
-          // 식빵 자세로 쉬는 노벨이
-          furry(S(sleep, 0.16, fur, 0, 0.11, 0, 1.35, 0.72, 0.95, 20), texV);
-          S(sleep, 0.1, white, 0.13, 0.09, 0, 0.7, 0.8, 1.1);                          // 하얀 가슴
-          for (const s of [-1, 1]) S(sleep, 0.032, white, 0.24, 0.025, s * 0.055, 1.6, 0.7, 1);   // 앞발
-          const sh = head(sleep, 0.2, 0.2, 0);
-          const st = furry(part(sleep, new THREE.TorusGeometry(0.15, 0.024, 8, 18, Math.PI * 0.85), fur, -0.02, 0.03, 0), texH); st.rotation.x = -Math.PI / 2;
-          // 걷는 노벨이
-          const body = furry(part(walk, new THREE.CapsuleGeometry(0.088, 0.26, 8, 16), fur, 0, 0.215, 0), texH); body.rotation.z = Math.PI / 2; body.scale.set(1, 1, 0.9);
-          S(walk, 0.08, white, 0.14, 0.2, 0, 0.95, 1.05, 0.98);                          // 하얀 가슴
-          S(walk, 0.07, white, 0.0, 0.16, 0, 1.8, 0.5, 0.85);                          // 하얀 배
-          const wh = head(walk, 0.23, 0.3, 0);
+          function tailChain(grp, x, y, z, pts) {                         // 꼬리: 점점 가늘어지는 마디 + 고리 무늬, 끝은 진하게
+            const t = new THREE.Group(); t.position.set(x, y, z); grp.add(t);
+            let px = 0, py = 0, pz = 0;
+            pts.forEach(([dx, dy, dz], i) => {
+              const r = 0.021 - i * 0.0018, a = new THREE.Vector3(px, py, pz), b = new THREE.Vector3(px + dx, py + dy, pz + dz), L = a.distanceTo(b);
+              const seg = part(t, C(r * 0.92, r, L, 10), i % 2 ? "#8E6E4E" : fur, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+              seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+              S(t, r * 0.95, i === pts.length - 1 ? "#4A3826" : fur, b.x, b.y, b.z, 1, 1, 1, 10);
+              px = b.x; py = b.y; pz = b.z;
+            });
+            return t;
+          }
+
+          // ── 식빵 자세로 쉬는 노벨이 ──
+          furS(sleep, 0.15, -0.02, 0.115, 0, 1.3, 0.78, 1.05);                    // 식빵 몸
+          S(sleep, 0.08, white, 0.13, 0.1, 0, 0.6, 0.9, 1.05);                      // 하얀 가슴
+          for (const s of [-1, 1]) S(sleep, 0.03, white, 0.19, 0.022, s * 0.045, 1.4, 0.75, 1.05, 12);   // 앞발
+          head(sleep, 0.15, 0.225, 0, false);
+          tailChain(sleep, -0.21, 0.04, 0.05, [[-0.02, -0.02, 0.07], [0.06, -0.005, 0.06], [0.09, 0, 0.04], [0.08, 0, 0.02]]);   // 몸에 감은 꼬리
+
+          // ── 걷는 노벨이 ──
+          furS(walk, 0.1, -0.01, 0.23, 0, 2.0, 0.95, 0.92);                        // 몸 (한 덩어리로 매끈하게)
+          S(walk, 0.07, white, 0.15, 0.21, 0, 0.7, 1.05, 0.95);                      // 하얀 가슴
+          const wh = head(walk, 0.2, 0.31, 0, false);
+          furS(walk, 0.06, 0.14, 0.27, 0, 1.2, 1.1, 0.95).rotation.z = -0.6;          // 목
           const legs = [];
-          for (const [lx, lz, front] of [[0.13, 0.05, 1], [0.13, -0.05, 1], [-0.13, 0.05, 0], [-0.13, -0.05, 0]]) {
-            const hip = new THREE.Group(); hip.position.set(lx, 0.18, lz); walk.add(hip);
-            furry(part(hip, C(0.028, 0.021, 0.16, 10), fur, 0, -0.08, 0), texH);
-            S(hip, 0.026, white, 0.01, -0.163, 0, 1.3, 0.7, 1, 10);                    // 하얀 발
+          for (const [lx, lz, front] of [[0.12, 0.05, 1], [0.12, -0.05, 1], [-0.14, 0.055, 0], [-0.14, -0.055, 0]]) {
+            const hip = new THREE.Group(); hip.position.set(lx, 0.2, lz); walk.add(hip);
+            if (!front) S(hip, 0.045, fur, 0.0, -0.01, 0, 1.1, 1.3, 0.75, 16);        // 뒷다리 허벅지
+            part(hip, C(0.024, 0.019, 0.17, 12), fur, 0, -0.095, 0);
+            S(hip, 0.026, white, 0.012, -0.183, 0, 1.4, 0.65, 1.05, 12);              // 하얀 발
             legs.push(hip);
           }
-          const tail = new THREE.Group(); tail.position.set(-0.2, 0.25, 0); walk.add(tail);
-          furry(part(tail, C(0.018, 0.022, 0.16, 8), fur, -0.055, 0.045, 0), texH).rotation.z = 1.05;
-          furry(part(tail, C(0.016, 0.018, 0.14, 8), fur, -0.115, 0.14, 0), texH).rotation.z = 0.35;
-          furry(part(tail, C(0.013, 0.016, 0.1, 8), fur, -0.125, 0.25, 0), texH).rotation.z = -0.25;
-          S(tail, 0.014, stripe, -0.112, 0.3, 0, 1, 1, 1, 8);
+          const tail = tailChain(walk, -0.22, 0.25, 0, [[-0.06, 0.03, 0], [-0.05, 0.07, 0], [-0.02, 0.08, 0], [0.01, 0.07, 0], [0.03, 0.05, 0]]);   // 물음표처럼 올린 꼬리
           walk.visible = false;
-          sleep.scale.setScalar(1.2); walk.scale.setScalar(1.2);
+          sleep.scale.setScalar(1.25); walk.scale.setScalar(1.25);
           g.userData.cat = { sleep, walk, legs, tail, head: wh };
         },
         vase(g) {
@@ -2215,8 +2249,8 @@
             cat.g.rotation.y = -catH;
             catWalkT += dt * catV * 26;
             cu.legs.forEach((h, i) => { h.rotation.z = Math.sin(catWalkT + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.45; });   // 대각선 다리끼리 같이
-            cu.tail.rotation.x = Math.sin(catWalkT * 0.5) * 0.25;
-            cu.head.position.y = 0.3 + Math.sin(catWalkT * 2) * 0.006;
+            cu.tail.rotation.x = Math.sin(catWalkT * 0.5) * 0.2; cu.tail.rotation.z = Math.sin(catWalkT * 0.25) * 0.08;
+            cu.head.position.y = 0.31 + Math.sin(catWalkT * 2) * 0.006;
             cu.walk.position.y = 0;
             if (d < 0.12) { catPath.shift(); if (!catPath.length) { catNext = time + 12 + Math.random() * 28; catRest = 0; } }
           }
