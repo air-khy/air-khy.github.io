@@ -267,9 +267,9 @@
     // 첫 화면: 이름이 WebGL 조각으로 모이는 동안 진짜 글자는 숨김. 실패해도 3.5초 뒤 무조건 보임
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       var fxOpen = true;                                         // 풀스크린 오프닝 (WebGL이 안 되면 바로 풀림)
-      document.documentElement.classList.add("fx-open"); setTimeout(function () { document.documentElement.classList.remove("fx-open"); }, 6000);
+      document.documentElement.classList.add("fx-open"); setTimeout(function () { document.documentElement.classList.remove("fx-open"); }, 9000);
       document.documentElement.classList.add("name-anim");
-      window.__nameT = setTimeout(function () { document.documentElement.classList.remove("name-anim"); }, fxOpen ? 9000 : 4000);
+      window.__nameT = setTimeout(function () { document.documentElement.classList.remove("name-anim"); }, fxOpen ? 12000 : 4000);
     }
   </script>
 </head>
@@ -1948,12 +1948,12 @@
         ov.appendChild(r2.domElement); document.body.appendChild(ov);
         const cam2 = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 100);
         cam2.layers.enable(OVERLAY);                         // 위에서 보는 낮은 벽과 로봇도 보이게
-        const T1 = 2.7, T2 = 1.15, t0 = performance.now();
-        const ease = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+        const T1 = 4.6, T2 = 2.0, t0 = performance.now();
+        const ease = (x) => Math.sin(x * Math.PI / 2);          // 일정한 속도로 날다가 카드에 들어갈 때만 부드럽게 멈춤
         const target = new THREE.Vector3(0, 0.4, 0), endPos = new THREE.Vector3(), endQ = new THREE.Quaternion(), q0 = new THREE.Quaternion();
         const p0 = new THREE.Vector3();
         function orbitPose(u) {                               // 남서쪽 낮은 곳에서 시작해 집 위로 돌아 올라감
-          const a = -2.3 + u * 1.9, R = 15 - u * 3.5, y = 2.6 + u * 6.2;
+          const a = -2.4 + u * 2.2, R = 15 - u * 3.5, y = 3.0 + u * 5.8;
           cam2.position.set(Math.sin(a) * R, y, Math.cos(a) * R * 0.9);
           cam2.lookAt(target);
         }
@@ -1962,9 +1962,9 @@
         paint(0);
         (function tick(now) {
           const t = (now - t0) / 1000;
-          paint(t < T1 ? 0 : Math.min(1, (t - T1) / (T2 * 0.7)));
+          paint(t < T1 ? 0 : Math.min(1, (t - T1) / T2));
           let x = 0, y = 0, w = innerWidth, h = innerHeight;
-          if (t < T1) { orbitPose(ease(t / T1)); }
+          if (t < T1) { orbitPose(t / T1); }
           else {
             if (!p0.lengthSq()) { orbitPose(1); p0.copy(cam2.position); q0.copy(cam2.quaternion); camera.updateMatrixWorld(); camera.getWorldPosition(endPos); camera.getWorldQuaternion(endQ); root.classList.add("fx-reveal"); }
             const u = ease(Math.min(1, (t - T1) / T2)), vr = canvas.getBoundingClientRect(), V = camera.view;
@@ -1989,7 +1989,12 @@
       // 2) 방문자의 실제 시각에 맞춘 빛: 아침 햇살 → 한낮 → 노을 → 밤(스탠드 불)
       {
         // 천장 조명: 방마다 테이블 위에 펜던트 등. 저녁이 되면 켜짐
-        const ceil = [], bulbs = [];
+        const ceil = [], bulbs = [], pools = [];
+        // 불빛이 바닥에 동그랗게 번지는 자국 (가운데가 밝고 가장자리로 갈수록 사라짐)
+        const poolTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
+          const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.45, "rgba(255,255,255,0.45)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+          g.fillStyle = gr; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+        const poolGeo = new THREE.PlaneGeometry(2.4, 2.4);
         const cordMat = new THREE.MeshStandardMaterial({ color: "#3A3530", roughness: 0.6 });
         const shadeMat = new THREE.MeshStandardMaterial({ color: "#EDE4D6", roughness: 0.7, side: THREE.DoubleSide });
         for (const [x, z] of [
@@ -2004,18 +2009,22 @@
           const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshStandardMaterial({ color: "#FFF4E0", emissive: new THREE.Color("#FFD9A0"), emissiveIntensity: 0 }));
           bulb.position.y = 2.0; bulbs.push(bulb.material);
           g.add(cord, shade, bulb); scene.add(g);
-          const l = new THREE.PointLight(0xFFD7A8, 0, 4.5, 1.5); l.position.set(x, 1.95, z); scene.add(l); ceil.push(l);
+          const l = new THREE.PointLight(0xFFCF96, 0, 3.4, 1.8); l.position.set(x, 1.95, z); scene.add(l); ceil.push(l);
+          const pool = new THREE.Mesh(poolGeo, new THREE.MeshBasicMaterial({ map: poolTex, color: "#FFC27A", transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+          pool.rotation.x = -Math.PI / 2; pool.position.set(x, 0.05, z); scene.add(pool); pools.push(pool.material);
         }
-        const N = ["#8FA6E0", 0.18, [-0.5, 1.0], "#FFE4C8", "#7A6858", 0.62, 0.2, 2.6, 1.5, "#9DB4FF", 0.0, "#2B3958", 7.5, 2.2];
+        // [시각, 해 색, 해 세기, [방위, 높이], 하늘빛, 바닥빛, 은은한 빛 세기, 환경광, 스탠드, 스탠드 갓, 햇빛 자국 색, 햇빛 자국 진하기, 유리창, 천장등, 전구]
+        const N = ["#7C93D8", 0.3, [-0.4, 0.9], "#3A4262", "#221E1C", 0.3, 0.05, 3.2, 1.8, "#9DB4FF", 0.0, "#1B2440", 10, 3.2];
         const KEYS = [
-          [0, ...N], [5.2, ...N],
-          [6.6, "#FFD6B8", 1.6, [1.25, 0.2], "#FFEADC", "#C8BAA8", 0.78, 0.22, 1.4, 0.7, "#FFD8B0", 0.3, "#F4D6BE", 1.0, 0.5],
-          [9, "#FFEFD8", 2.3, [0.8, 0.6], "#FFF5E8", "#CDBFA8", 0.9, 0.3, 0.5, 0.25, "#FFEFC6", 0.32, "#D6E8F5", 0, 0],
-          [13, "#FFF7EC", 2.5, [0.0, 1.2], "#FFF8F0", "#CDBFA8", 1.0, 0.32, 0.3, 0.2, "#FFF4D6", 0.22, "#D3E6F6", 0, 0],
-          [16.4, "#FFE0B6", 2.3, [-0.8, 0.6], "#FFEFDA", "#CDBFA8", 0.9, 0.3, 0.8, 0.35, "#FFDFA6", 0.36, "#E6E2D6", 0, 0],
-          [18.2, "#FFB27E", 2.1, [-1.25, 0.2], "#FFE2CA", "#BBA690", 0.72, 0.24, 1.8, 0.85, "#FFB878", 0.4, "#FFC398", 2.5, 1.0],
-          [19.6, "#D9786E", 0.5, [-1.45, 0.06], "#F2D6C4", "#7A6858", 0.58, 0.18, 3.0, 1.4, "#FF9A70", 0.12, "#5F5C8E", 6.0, 1.8],
-          [21, ...N], [24, ...N]
+          [0, ...N], [5.0, ...N],
+          [6.3, "#FFB98C", 1.2, [1.35, 0.12], "#8E97B8", "#4A4038", 0.45, 0.12, 2.0, 1.0, "#FFC9A0", 0.25, "#E8B59A", 4.0, 1.4],
+          [7.6, "#FFD2A0", 3.0, [1.15, 0.3], "#EEF1F6", "#BFB09C", 0.74, 0.22, 0.4, 0.2, "#FFE2B8", 0.5, "#DCE9F4", 0, 0],
+          [10, "#FFF1DE", 2.6, [0.7, 0.75], "#F4F2EE", "#CDBFA8", 0.85, 0.3, 0.2, 0.15, "#FFF0CC", 0.35, "#D3E6F6", 0, 0],
+          [13, "#FFFAF2", 2.6, [0.0, 1.2], "#FFFAF4", "#CDBFA8", 1.0, 0.34, 0.2, 0.15, "#FFF6DE", 0.2, "#D0E5F7", 0, 0],
+          [16, "#FFE6C2", 2.5, [-0.75, 0.6], "#FFF0DE", "#C9B9A2", 0.85, 0.3, 0.3, 0.2, "#FFE2AE", 0.38, "#E2E2D8", 0, 0],
+          [17.8, "#FF9850", 3.4, [-1.25, 0.17], "#E8BFA0", "#86705C", 0.46, 0.2, 1.4, 0.7, "#FFA860", 0.6, "#FFB27A", 1.5, 0.6],
+          [19.0, "#C8606A", 0.7, [-1.45, 0.04], "#6E6690", "#3A302E", 0.38, 0.1, 2.8, 1.5, "#FF8A6A", 0.12, "#4E4F82", 7.5, 2.6],
+          [20.5, ...N], [24, ...N]
         ];
         const shades = []; scene.traverse((m) => { if (m.isMesh && m.material.emissive && m.material.emissiveIntensity > 0 && !bulbs.includes(m.material)) shades.push(m.material); });
         const c1 = new THREE.Color(), c2 = new THREE.Color();
@@ -2058,6 +2067,7 @@
           mixC(A[12], B[12], t, glassMat.color);
           for (const l of ceil) l.intensity = L(13);
           for (const m of bulbs) m.emissiveIntensity = L(14);
+          for (const m of pools) m.opacity = Math.min(0.5, L(13) / 10 * 0.5);
           const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 60);
           tag.textContent = `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")} · ${phase(h)}`;
         }
@@ -2074,7 +2084,7 @@
 
       function frame(now) {
         if (!onScreen || document.hidden) { running = false; return; }
-        const dt = Math.min((now - last) / 1000, 0.05); last = now; time += dt;
+        const dt = document.documentElement.classList.contains("fx-open") ? 0 : Math.min((now - last) / 1000, 0.05); last = now; time += dt;   // 오프닝 동안 로봇은 기다림
         step(dt);
 
         idPass(false);
