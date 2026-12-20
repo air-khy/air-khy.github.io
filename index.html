@@ -1798,7 +1798,8 @@
              물체마다 캡션(색, 방, 옆에 있는 것, 벽/위)을 갖고, 질문의 단어를 이름·동의어·캡션과 맞춰 고름
          ========================================================= */
       const COLORS = { red: "#C8442F", orange: "#D9894A", yellow: "#E8B54A", green: "#55804D", blue: "#3E5C8A", navy: "#2F4A6B", purple: "#6E6A8F", pink: "#C2255C", brown: "#A97C55", beige: "#D8C9A3", white: "#F3F3EE", grey: "#8E918B", black: "#2E2E2E" };
-      const colorName = (c) => { let best = "", d = 1e9; for (const k in COLORS) { const q = new THREE.Color(COLORS[k]); const e = (q.r - c.r) ** 2 + (q.g - c.g) ** 2 + (q.b - c.b) ** 2; if (e < d) { d = e; best = k; } } return best; };
+      const COLOR2 = [...Object.entries(COLORS), ["blue", "#60748F"], ["blue", "#2F4A6B"]];
+      const colorName = (c) => { let best = "", d = 1e9; for (const [k, hex] of COLOR2) { const q = new THREE.Color(hex); const e = (q.r - c.r) ** 2 + (q.g - c.g) ** 2 + (q.b - c.b) ** 2; if (e < d) { d = e; best = k; } } return best; };
       const roomName = (r) => (ROOMS[r] ? ROOMS[r].name : "the hall");
       const CAP = {                                     // 직접 쓴 캡션(나머지는 자동으로 만듦)
         mushroom: "my first paper, the MUSHROOM book with a red mushroom on the cover, standing on the bookshelf in Papers",
@@ -1808,7 +1809,12 @@
         art2: "a colourful abstract painting with red, blue and yellow blocks in Contact",
         dock: "the robot's charging dock in the hall",
         board: "a whiteboard on the wall in Papers",
-        globe: "a globe on the reading table in Papers"
+        globe: "a globe on the reading table in Papers",
+        art3: "a small painting of green hills and a pale sky on the wall in the hall",
+        art4: "a colourful abstract painting with red, blue and yellow blocks on the wall in the hall",
+        door: "the wooden front door in Contact",
+        mail: "a small side table with letters (mail) in Contact",
+        sofa: "a blue sofa under the sea painting in About"
       };
       const CATS = { "앉을": ["chair", "sofa", "armchair", "bench", "stool"], "불": ["lamp"], "그림": ["painting", "poster"], sit: ["chair", "sofa", "armchair", "bench", "stool"], seat: ["chair", "sofa", "armchair", "bench", "stool"], light: ["lamp"], read: ["1st paper", "bookshelf", "table"], art: ["painting", "poster"], picture: ["painting", "poster"], pet: ["cat"], animal: ["cat"], flower: ["vase", "plant"], green: ["plant"], charge: ["charging dock"], write: ["whiteboard", "desk"], exit: ["door"], leave: ["door"] };
       const SYN = { couch: "sofa", kitty: "cat", kitten: "cat", paper: "1st paper", mushroom: "1st paper", book: "1st paper", publication: "1st paper", iclr: "1st paper", painting: "painting", art: "painting", picture: "painting", poster: "poster", map: "poster", bin: "trash bin", trash: "trash bin", garbage: "trash bin", shelf: "bookshelf", books: "bookshelf", board: "whiteboard", dock: "charging dock", charger: "charging dock", flowers: "vase", vase: "vase", mat: "doormat", carpet: "rug", "고양이": "cat", "책": "1st paper", "논문": "1st paper", "의자": "chair", "소파": "sofa", "책상": "desk", "문": "door", "화분": "plant", "그림": "painting", "스탠드": "lamp", "책장": "bookshelf", "거울": "mirror", "지구본": "globe", "충전기": "charging dock" };
