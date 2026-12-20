@@ -25,6 +25,7 @@
     }
     * { box-sizing: border-box; }
     html { scrollbar-gutter: stable; overflow-y: scroll; }
+    @media (min-width: 1101px) { html { font-size: 87.5%; } }      /* PC에서는 글자와 여백을 한 단계 작게 */
     body {
       margin: 0; background: var(--bg); color: var(--text);
       font-family: var(--font); font-size: 1.0625rem; line-height: 1.65;
@@ -35,7 +36,7 @@
     button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
     :focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
 
-    .wrap { max-width: 1720px; margin: 0 auto; padding: 0 3rem; }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 0 3rem; }
 
     /* ---------- 머리글 ---------- */
     .site { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; padding: 2.25rem 0 1.4rem; border-bottom: 1px solid var(--rule); }
@@ -54,7 +55,7 @@
     .btn .ext { font-size: 0.8em; color: var(--muted); }
 
     /* ---------- 본문 + 로봇 카드 ---------- */
-    main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(420px, 38vw, 560px); gap: clamp(2rem, 3vw, 3rem); padding: 2.5rem 0 4rem; align-items: start; }
+    main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(380px, 34vw, 480px); gap: clamp(2rem, 3vw, 3rem); padding: 2.5rem 0 4rem; align-items: start; }
     .content { min-height: 24rem; }
     .content p, .pubs, .contact-list, .edu { max-width: 56rem; }
     .section[hidden] { display: none; }
@@ -94,13 +95,16 @@
     .pub .me { color: var(--ink); font-weight: 600; }
     .pub .meta { margin: 0.3rem 0 0; font-size: 0.9375rem; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
     .pub .venue { font-weight: 600; color: var(--ink); }
-    .pub-card { padding-top: 0; }
-    .teaser { margin: 0 0 0.9rem; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; background: #fff; }
+    .pub-card { padding-top: 0; display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0 1.1rem; align-items: start; }
+    .pub-card > .teaser { grid-row: 1 / span 6; }
+    @media (max-width: 760px) { .pub-card { grid-template-columns: 1fr; } .pub-card > .teaser { grid-row: auto; margin-bottom: 0.7rem; } }
+    .teaser { margin: 0.15rem 0 0; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; background: #fff; }
     .teaser img { display: block; width: 100%; height: auto; transition: transform 0.4s ease; }
-    .teaser:hover img { transform: scale(1.015); }
-    .pub .tldr { margin: 0.55rem 0 0; font-size: 0.9375rem; line-height: 1.55; color: var(--text); }
-    .pbtns { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem; }
-    .pbtn { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.8125rem; font-weight: 600; line-height: 1; padding: 0.45rem 0.7rem; border: 1px solid var(--ink); border-radius: 999px; color: var(--ink); text-decoration: none; background: #fff; transition: background 0.15s, color 0.15s; }
+    .teaser:hover img { transform: scale(1.04); }
+    .teaser a { display: block; cursor: zoom-in; }
+    .pub .tldr { margin: 0.45rem 0 0; font-size: 0.875rem; line-height: 1.55; color: var(--text); }
+    .pbtns { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.6rem; }
+    .pbtn { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; line-height: 1; padding: 0.35rem 0.6rem; border: 1px solid var(--ink); border-radius: 999px; color: var(--ink); text-decoration: none; background: #fff; transition: background 0.15s, color 0.15s; }
     a.pbtn:hover { background: var(--ink); color: #fff; }
     .pbtn.off { border-color: var(--rule); color: #A3A69F; cursor: default; position: relative; }
     .pbtn.off::after { content: "soon"; font-size: 0.625rem; font-weight: 500; margin-left: 0.15rem; color: #A3A69F; }
@@ -115,7 +119,7 @@
     .card { position: relative; border: 1px solid var(--rule); background: var(--bg); overflow: hidden; }
     #world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
     .top-row { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 0.6fr) minmax(0, 0.4fr); }
-    .view { position: relative; height: 280px; }
+    .view { position: relative; height: 250px; }
     .status { position: absolute; left: 0.9rem; top: 0.7rem; margin: 0; font-size: 0.8125rem; color: var(--muted); pointer-events: none; }
     .pip { padding: 0.9rem 1rem 1rem; border-left: 1px solid var(--rule); }
     .cam { position: relative; width: 100%; aspect-ratio: 4 / 3; outline: 1px solid var(--ink); overflow: hidden; }
@@ -298,7 +302,7 @@
           <ul class="pubs">
             <li class="pub pub-card">
               <!-- ✏️ 논문 카드: 그림, 요약, 버튼. 링크가 생기면 <span class="pbtn off">를 <a class="pbtn" href="주소">로 바꾸세요 -->
-              <figure class="teaser"><img src="assets/mushroom-teaser.jpg" alt="MUSHROOM overview: a robot explores multiple rooms, builds a room-by-room spatial map, and answers static and dynamic spatial questions" loading="lazy" width="1200" height="504"></figure>
+              <figure class="teaser"><a href="assets/mushroom-teaser.jpg" target="_blank" rel="noopener" title="Open full figure"><img src="assets/mushroom-teaser.jpg" alt="MUSHROOM overview: a robot explores multiple rooms, builds a room-by-room spatial map, and answers static and dynamic spatial questions" loading="lazy" width="1200" height="504"></a></figure>
               <span class="pub-title">MUSHROOM: Benchmarking Long-Term Spatial Reasoning in Multi-Room Environments</span>
               <p class="authors">Daehyun Kim*, <span class="me">Hanyoung Kim*</span>, Hyounghun Kim</p>
               <p class="meta"><span class="venue">ICLR 2027</span></p>
