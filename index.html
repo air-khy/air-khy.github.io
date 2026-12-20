@@ -142,6 +142,9 @@
     #sg .unc { fill: rgba(45, 75, 240, 0.07); stroke: rgba(45, 75, 240, 0.35); stroke-width: 1; stroke-dasharray: 2 2; }
     #sg .robot { fill: var(--signal); }
     #sg .fov { fill: rgba(45, 75, 240, 0.12); }
+    #sg.mini .plbl { font-size: 8px; stroke-width: 2.5px; }
+    #sg.mini .pxy { display: none; }
+    #sg.mini .wall { stroke-width: 1.5; }
     @keyframes pop { from { transform: scale(0); } }
     @keyframes settle { from { fill: var(--signal); } to { fill: var(--ink); } }
     @keyframes settleT { from { fill: var(--signal); } }
@@ -170,6 +173,7 @@
       main { grid-template-columns: 1fr; gap: 1.75rem; padding-top: 1.25rem; }
     }
     .dock { display: contents; }
+    .status-m { display: none; }
     @media (max-width: 640px) {
       .dock { display: block; order: -1; overflow: hidden; transition: height 0.5s cubic-bezier(0.3, 0.7, 0.2, 1); }
       .dock .card { margin-bottom: 1.25rem; transition: transform 0.5s cubic-bezier(0.3, 0.7, 0.2, 1); }
@@ -182,20 +186,28 @@
       .menu { margin-top: 0.65rem; gap: 0.35rem; }
       .menu .btn { flex: 1 1 0; justify-content: center; padding: 0.45rem 0; font-size: 0.875rem; }
       main { gap: 0; padding: 0.75rem 0 2.5rem; }
-      .top-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); }
-      .view { height: 148px; }
-      .status { left: 0.5rem; top: 0.35rem; font-size: 0.6875rem; }
-      .node { font-size: 0.625rem; padding: 0 0.3rem; }
-      .pip { padding: 0.45rem 0.55rem 0.55rem; }
-      .head2 { margin-bottom: 0.35rem; }
-      .head2 b { font-size: 0.8125rem; }
-      .pip .head2 span { display: none; }
-      .bb span { font-size: 0.5625rem; padding: 0 0.2rem; }
-      .graph { padding: 0.55rem 0.7rem 0.6rem; }
-      .graph .head2 button.reset { font-size: 0.75rem; padding: 0.2rem 0.5rem; }
-      .gsub { margin: -0.15rem 0 0.2rem; font-size: 0.6875rem; }
-      .graph-body { grid-template-columns: 1fr; }
-      .graph-body > div { display: none; }
+      /* 장면 · 로봇 카메라 · 공간 그래프를 한 줄에 */
+      .dock { margin: 0 -0.875rem; }
+      .card { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); border-left: 0; border-right: 0; }
+      .status-m { display: block; grid-column: 1 / -1; position: relative; z-index: 1; margin: 0; padding: 0.5rem 0.875rem 0.45rem; border-bottom: 1px solid var(--rule); font-size: 0.875rem; font-weight: 600; color: var(--ink); line-height: 1.35; min-height: 2.15rem; }
+      .view, .pip { position: relative; z-index: 1; }
+      .top-row { display: contents; }
+      .view, .pip, .graph { padding: 0.45rem 0.5rem 0.5rem; }
+      .view { padding-left: 0.875rem; }
+      .graph { padding-right: 0.875rem; }
+      .view { height: auto; }
+      .view::before { content: "Overview"; display: block; font-size: 0.6875rem; font-weight: 700; line-height: 1.3; color: var(--ink); margin-bottom: 0.3rem; }
+      .view::after { content: ""; display: block; aspect-ratio: 13 / 7; }
+      .status { display: none; }
+      .node { font-size: 0.5rem; padding: 0 0.2rem; }
+      .pip { border-left: 1px solid var(--rule); }
+      .head2 { margin-bottom: 0.3rem; gap: 0.25rem; }
+      .head2 b { font-size: 0.6875rem; line-height: 1.3; }
+      .head2 b span, .pip .head2 span, .head2 button.reset, .gsub, .graph-body > div { display: none; }
+      .cam { aspect-ratio: 10 / 7; }
+      .bb span { font-size: 0.5rem; padding: 0 0.15rem; }
+      .graph { border-top: 0; border-left: 1px solid var(--rule); }
+      .graph-body { grid-template-columns: 1fr; gap: 0; }
       .content { min-height: 0 !important; }
       h2 { font-size: 1.375rem; margin-bottom: 0.9rem; }
       .photo { width: 7rem; }
@@ -296,6 +308,7 @@
       <div class="dock">
       <aside class="card" aria-label="A robot that maps this page's rooms with a camera">
         <canvas id="world" aria-hidden="true"></canvas>
+        <p class="status-m" id="status2" aria-hidden="true"></p>
         <span class="node" data-node="about">About</span>
         <span class="node" data-node="papers">Papers</span>
         <span class="node" data-node="contact">Contact</span>
@@ -406,7 +419,8 @@
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const canvas = document.getElementById("world");
     const statusEl = document.getElementById("status");
-    const say = (t) => { statusEl.textContent = t; };
+    const status2 = document.getElementById("status2");
+    const say = (t) => { statusEl.textContent = t; status2.textContent = t; };
 
     let renderer;
     try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); }
@@ -1215,7 +1229,7 @@
         renderer.setSize(W, Hh, false);
         camera.aspect = W / Hh;
         const v = rel(viewEl);
-        const region = v.h < 200 ? { x: v.x + 4, y: v.y + 18, w: v.w - 8, h: v.h - 22 } : { x: v.x + 8, y: v.y + 30, w: v.w - 16, h: v.h - 40 };
+        const region = v.h < 200 ? { x: v.x + 4, y: v.y + 22, w: v.w - 8, h: v.h - 26 } : { x: v.x + 8, y: v.y + 30, w: v.w - 16, h: v.h - 40 };
         const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
         const fw = region.w / W, fh = region.h / Hh;
         const D = Math.max(12.6 / (fw * 2 * tan * camera.aspect), (8.2 * Math.cos(TILT) + 2.3 * Math.sin(TILT)) / (fh * 2 * tan)) * 1.02;
@@ -1280,22 +1294,24 @@
         const w = svg.clientWidth || 400, h = Math.round(w * 0.7);
         svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.style.height = h + "px";
         svg.innerHTML = "";
-        const L = 30, B = 22, T = 14, Rr = 14;
+        const mini = w < 220;
+        svg.classList.toggle("mini", mini);
+        const L = mini ? 2 : 30, B = mini ? 2 : 22, T = mini ? 2 : 14, Rr = mini ? 2 : 14;
         const sc = Math.min((w - L - Rr) / 12.4, (h - T - B) / 8.4);
         const ox = L + (w - L - Rr - 12.4 * sc) / 2 + 6.2 * sc, oy = T + (h - T - B - 8.4 * sc) / 2 + 4.2 * sc;
         const X = (x) => ox + x * sc, Y = (z) => oy + z * sc;
         const grid = mk("g", {}, svg);
         for (let x = -6; x <= 6; x++) mk("line", { class: "gridl", x1: X(x), y1: Y(-4.2), x2: X(x), y2: Y(4.2) }, grid);
         for (let z = -4; z <= 4; z++) mk("line", { class: "gridl", x1: X(-6.2), y1: Y(z), x2: X(6.2), y2: Y(z) }, grid);
-        for (let x = -6; x <= 6; x += 2) mk("text", { class: "tick", x: X(x), y: Y(4.2) + 15, "text-anchor": "middle" }, grid).textContent = fmt(x).replace(".0", "");
-        for (let z = -4; z <= 4; z += 2) mk("text", { class: "tick", x: X(-6.2) - 6, y: Y(z) + 3.5, "text-anchor": "end" }, grid).textContent = fmt(-z).replace(".0", "");
-        mk("text", { class: "axis", x: X(6.2) + 4, y: Y(4.2) + 4, "text-anchor": "start" }, grid).textContent = "x";
-        mk("text", { class: "axis", x: X(-6.2) + 4, y: Y(-4.2) - 3, "text-anchor": "start" }, grid).textContent = "y";
+        if (!mini) for (let x = -6; x <= 6; x += 2) mk("text", { class: "tick", x: X(x), y: Y(4.2) + 15, "text-anchor": "middle" }, grid).textContent = fmt(x).replace(".0", "");
+        if (!mini) for (let z = -4; z <= 4; z += 2) mk("text", { class: "tick", x: X(-6.2) - 6, y: Y(z) + 3.5, "text-anchor": "end" }, grid).textContent = fmt(-z).replace(".0", "");
+        if (!mini) mk("text", { class: "axis", x: X(6.2) + 4, y: Y(4.2) + 4, "text-anchor": "start" }, grid).textContent = "x";
+        if (!mini) mk("text", { class: "axis", x: X(-6.2) + 4, y: Y(-4.2) - 3, "text-anchor": "start" }, grid).textContent = "y";
         for (const wl of walls) mk("line", { class: "wall", x1: X(wl.x1), y1: Y(wl.z1), x2: X(wl.x2), y2: Y(wl.z2) }, grid);
         const fov = mk("path", { class: "fov" }, svg);
         const uL = mk("g", {}, svg), eL = mk("g", {}, svg), nL = mk("g", {}, svg), tL = mk("g", {}, svg);
-        const rob = mk("path", { class: "robot", d: "M8 0 L-5 -5.5 L-3 0 L-5 5.5 Z" }, svg);
-        G = { w, h, X, Y, sc, uL, eL, nL, tL, fov, rob };
+        const rob = mk("path", { class: "robot", d: mini ? "M5 0 L-3 -3.5 L-2 0 L-3 3.5 Z" : "M8 0 L-5 -5.5 L-3 0 L-5 5.5 Z" }, svg);
+        G = { w, h, X, Y, sc, uL, eL, nL, tL, fov, rob, mini, rh: mini ? 3.5 : 5.5, or: mini ? 2.2 : 4.2 };
         items = {}; gEdges = []; drawnLinks = new Set(); boxes = [];
         syncGraph(false);
       }
@@ -1308,7 +1324,7 @@
           const tx = px + dx, ty = py + dy;
           const x0 = anchor === "start" ? tx : anchor === "end" ? tx - tw : tx - tw / 2;
           const bx = { x0: x0 - 1, y0: ty - size, x1: x0 + tw + 1, y1: ty - size + th };
-          if (bx.x0 < 0 || bx.x1 > G.w || bx.y0 < 0 || bx.y1 > G.h - 18) continue;
+          if (bx.x0 < 0 || bx.x1 > G.w || bx.y0 < 0 || bx.y1 > G.h - (G.mini ? 1 : 18)) continue;
           if (boxes.some((o) => !(bx.x1 < o.x0 || bx.x0 > o.x1 || bx.y1 < o.y0 || bx.y0 > o.y1))) continue;
           boxes.push(bx);
           return { dx, dy, anchor };
@@ -1336,14 +1352,14 @@
           const px = X(n.pos.x), py = Y(n.pos.z), anim = animate && n.born > 0 && !reduce;
           const it = { id, isRoom, o, dx: n.pos.x, dz: n.pos.z };
           if (!isRoom) it.unc = mk("circle", { class: "unc", cx: px, cy: py, r: o.sig * G.sc }, G.uL);
-          if (anim) it.ring = mk("circle", { class: "ring", cx: px, cy: py, r: isRoom ? 8 : 5 }, G.nL);
+          if (anim) it.ring = mk("circle", { class: "ring", cx: px, cy: py, r: (isRoom ? 8 : 5) * (G.mini ? 0.5 : 1) }, G.nL);
           it.shape = isRoom
-            ? mk("rect", { class: "p" + (anim ? " born" : ""), x: px - 5.5, y: py - 5.5, width: 11, height: 11 }, G.nL)
-            : mk("circle", { class: "o" + (anim ? " born" : ""), cx: px, cy: py, r: 4.2 }, G.nL);
+            ? mk("rect", { class: "p" + (anim ? " born" : ""), x: px - G.rh, y: py - G.rh, width: G.rh * 2, height: G.rh * 2 }, G.nL)
+            : mk("circle", { class: "o" + (anim ? " born" : ""), cx: px, cy: py, r: G.or }, G.nL);
           const name = isRoom ? ROOMS[id.slice(5)].name : o.cls;
           it.title = mk("title", {}, it.shape);
-          boxes.push({ x0: px - 6, y0: py - 6, x1: px + 6, y1: py + 6 });
-          const at = placeLabel(px, py, isRoom ? name + " (−0.0, −0.0)" : name, isRoom ? 12 : 11, isRoom ? 6.5 : 5);
+          { const q = G.mini ? 3 : 6; boxes.push({ x0: px - q, y0: py - q, x1: px + q, y1: py + q }); }
+          const at = G.mini ? (isRoom ? placeLabel(px, py, name, 8, 4) : null) : placeLabel(px, py, isRoom ? name + " (−0.0, −0.0)" : name, isRoom ? 12 : 11, isRoom ? 6.5 : 5);
           it.lab = at || { dx: 6, dy: 4, anchor: "start" };
           {
             it.text = mk("text", { class: (isRoom ? "plbl" : "lbl") + (anim ? " born-t" : ""), x: px + it.lab.dx, y: py + it.lab.dy, "text-anchor": it.lab.anchor }, G.tL);
@@ -1372,12 +1388,12 @@
         const { X, Y } = G;
         boxes = [];
         const list = Object.values(items).sort((a, b) => (b.isRoom - a.isRoom) || (nodes[a.id].born - nodes[b.id].born));
-        for (const it of list) { const px = X(it.dx), py = Y(it.dz); boxes.push({ x0: px - 6, y0: py - 6, x1: px + 6, y1: py + 6 }); }
+        for (const it of list) { const px = X(it.dx), py = Y(it.dz); { const q = G.mini ? 3 : 6; boxes.push({ x0: px - q, y0: py - q, x1: px + q, y1: py + q }); } }
         for (const it of list) {
           if (!it.text) continue;
           const px = X(it.dx), py = Y(it.dz);
           const name = it.isRoom ? ROOMS[it.id.slice(5)].name + " " + xy(it.dx, it.dz) : it.o.cls;
-          const at = placeLabel(px, py, name, it.isRoom ? 12 : 11, it.isRoom ? 6.5 : 5);
+          const at = G.mini ? (it.isRoom ? placeLabel(px, py, ROOMS[it.id.slice(5)].name, 8, 4) : null) : placeLabel(px, py, name, it.isRoom ? 12 : 11, it.isRoom ? 6.5 : 5);
           if (at) { it.lab = at; it.text.style.display = ""; it.text.setAttribute("text-anchor", at.anchor); }
           else it.text.style.display = "none";
         }
@@ -1392,7 +1408,7 @@
           const it = items[id], n = nodes[id];
           it.dx += (n.pos.x - it.dx) * k; it.dz += (n.pos.z - it.dz) * k;
           const px = X(it.dx), py = Y(it.dz);
-          if (it.isRoom) { it.shape.setAttribute("x", px - 5.5); it.shape.setAttribute("y", py - 5.5); nPlace++; }
+          if (it.isRoom) { it.shape.setAttribute("x", px - G.rh); it.shape.setAttribute("y", py - G.rh); nPlace++; }
           else {
             it.shape.setAttribute("cx", px); it.shape.setAttribute("cy", py);
             it.unc.setAttribute("cx", px); it.unc.setAttribute("cy", py); it.unc.setAttribute("r", Math.max(2, it.o.sig * sc).toFixed(1));
