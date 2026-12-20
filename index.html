@@ -1627,6 +1627,33 @@
         gait.wave += ((orbiting() && time > 1.0 && time < ORBIT - FLY - 0.2 ? 1 : 0) - gait.wave) * Math.min(1, dt * 5);
         pose();
       }
+      // 로봇이 노벨이를 피함(고양이는 로봇을 신경 쓰지 않음)
+      const dodge = { at: -9 };
+      function catInWay(dt) {
+        const c = byId.cat; if (!c || !c.g.userData.cat.walk.visible) return false;   // 자는 노벨이는 길 지도에 이미 막혀 있음
+        const cx = c.x - state.x, cz = c.z - state.z, cd = Math.hypot(cx, cz);
+        const ahead = (cx * Math.cos(state.h) + cz * Math.sin(state.h)) > 0;
+        if (cd < 0.65 && ahead) return true;                   // 코앞이면 일단 멈춤
+        if (time - dodge.at < 0.5) return false;
+        dodge.at = time;
+        let px = state.x, pz = state.z, along = 0, hit = false;  // 앞으로 2m 안의 길이 노벨이 0.5m 안을 지나는지
+        for (const [x, z] of state.path) {
+          const n = Math.ceil(Math.hypot(x - px, z - pz) / 0.1);
+          for (let k = 1; k <= n && along < 2; k++) { const qx = px + (x - px) * k / n, qz = pz + (z - pz) * k / n; along += Math.hypot(x - px, z - pz) / n; if (Math.hypot(qx - c.x, qz - c.z) < 0.5) hit = true; }
+          px = x; pz = z; if (along >= 2) break;
+        }
+        if (!hit) return false;
+        const goal = state.path[state.path.length - 1], [ci, cj] = cellOf(c.x, c.z), tmp = [];
+        for (let dj = -6; dj <= 6; dj++) for (let di = -6; di <= 6; di++) {   // 노벨이 주변 0.55m를 잠깐 막고 돌아가는 길 찾기
+          const a = ci + di, b = cj + dj, k = b * GW + a;
+          if (a < 0 || b < 0 || a >= GW || b >= GH || blocked[k] || Math.hypot(di, dj) * RES > 0.55) continue;
+          blocked[k] = 1; tmp.push(k);
+        }
+        const np = search([state.x, state.z], goal, blocked);
+        for (const k of tmp) blocked[k] = 0;
+        if (np) { state.path = np.slice(1); return false; }
+        return cd < 1.0;                                       // 돌아갈 길이 없으면 가까울 때만 기다림
+      }
       function stepMove(dt) {
         state.look += (state.focus - state.look) * Math.min(1, dt * 2.2);
         if (Math.abs(state.focus - state.look) < 0.002) state.look = state.focus;
@@ -1635,6 +1662,8 @@
           const s = Math.min(state.spin, dt * Math.max(0.25, 1.8 * Math.sin(Math.PI * prog)));
           state.h = wrap(state.h + s); state.spin -= s;
           if (state.spin <= 0) { say("Ready."); if (window.__afterIntro) window.__afterIntro(); }
+        } else if (state.path.length && catInWay(dt)) {     // 노벨이가 바로 앞을 지나가는 중: 멈춰서 기다림
+          state.v = 0;
         } else if (state.path.length) {
           const [tx, tz] = state.path[0];
           const dx = tx - state.x, dz = tz - state.z, d = Math.hypot(dx, dz);
@@ -2319,7 +2348,7 @@
              (MUSHROOM의 '물건이 옮겨진' 상황)
          ========================================================= */
       const cat = byId.cat;
-            let catPath = [], catNext = 18, catFrom = cat.room, catWalkT = 0, catGone = false, catWake = 0, catRest = 1, catH = 0, catV = 0;
+            let catPath = [], catLeg = true, catGoal = [0, 0], catWait = 0, catNext = 8, catFrom = cat.room, catWalkT = 0, catGone = false, catWake = 0, catRest = 1, catH = 0, catV = 0;
       function setCatPose(walking) {
         const cu = cat.g.userData.cat; cu.walk.visible = walking; cu.sleep.visible = !walking;
         for (const [c, m] of cat.idc) { let v = true; for (let q = m; q && q !== cat.g; q = q.parent) if (!q.visible) v = false; c.visible = v; }
@@ -2424,19 +2453,22 @@
         if (!catPath.length && time > catNext) {             // 다른 방의 자리로 산책 시작
           // 정해진 자리 없이 집 안 아무 빈 곳으로. 가까운 곳을 어슬렁거리기도 하고 다른 방으로 가기도 함
           const here = cat.room; let tx = cat.x, tz = cat.z;
-          for (let k = 0; k < 40; k++) {
+          const restLeg = Math.random() < 0.4;                // 이번에 도착하면 누울지(40%), 잠깐 멈췄다 또 걸을지
+          for (let k = 0; k < 60; k++) {
             const far = Math.random() < 0.55;
             const x = far ? -5.6 + Math.random() * 11.2 : cat.x + (Math.random() - 0.5) * 3;
             const z = far ? -3.6 + Math.random() * 7.2 : cat.z + (Math.random() - 0.5) * 3;
             if (x < -5.7 || x > 5.7 || z < -3.7 || z > 3.7 || !catFree(x, z) || Math.hypot(x - cat.x, z - cat.z) < 1.2) continue;
-            if (Math.hypot(x - state.x, z - state.z) < 0.8 || !offRoute(x, z) || !catFits(x, z)) continue;
+            if (restLeg && (!offRoute(x, z) || !catFits(x, z))) continue;
             tx = x; tz = z; break;
           }
+          catLeg = restLeg; catGoal = [tx, tz];
           catBlock(false);                                    // 일어나면 자던 자리는 다시 지나갈 수 있게
           // 고양이 몸 크기만큼 가구에서 더 떨어진 고양이 전용 지도로 길을 찾음. 길이 없으면 이번엔 안 움직임
           catPath = (search([cat.x, cat.z], [tx, tz], catGrid, catLos) || [[cat.x, cat.z]]).slice(1);
-          if (!catPath.length) { catNext = time + 4; catBlock(true); return; }
-          catFrom = here; catNext = Infinity; catWake = 0; catH = -cat.g.rotation.y;
+          const standing = cat.g.userData.cat.walk.visible;
+          if (!catPath.length) { catNext = time + 2; if (!standing) catBlock(true); return; }
+          catFrom = here; catNext = Infinity; catWait = 0; if (!standing) { catWake = 0; catH = -cat.g.rotation.y; }
         }
         const cu = cat.g.userData.cat;
         catMoving = catPath.length > 0 || (catRest < 1 && catWake >= 1);
@@ -2465,7 +2497,10 @@
             cu.tail.rotation.x = Math.sin(catWalkT * 0.5) * 0.06; cu.tail.rotation.z = Math.sin(catWalkT * 0.25) * 0.05;
             cu.head.position.y = 0.31;                                      // 머리는 흔들리지 않고 앞을 봄
             cu.head.rotation.y = Math.max(-0.4, Math.min(0.4, turn * 0.6)); // 도는 방향을 먼저 봄
-            if (d < (catPath.length > 1 ? 0.12 : 0.08)) { catPath.shift(); if (!catPath.length) { catNext = time + 12 + Math.random() * 28; catRest = 0; } }
+            if (d < (catPath.length > 1 ? 0.12 : 0.08)) { catPath.shift(); if (!catPath.length) {
+              if (catLeg) { catNext = time + 6 + Math.random() * 12; catRest = 0; }                  // 자리를 잡고 누움
+              else { catNext = time + 1 + Math.random() * 2.5; catV = 0; cu.legs.forEach((h) => { h.rotation.z = 0; h.position.y = 0.2; }); cu.walk.rotation.x = 0; }   // 잠깐 서서 둘러보고 또 걸음
+            } }
           }
         } else if (catRest < 1 && catWake >= 1) {             // 도착하면 천천히 웅크리고 잠
           catRest += dt / 1.2;
