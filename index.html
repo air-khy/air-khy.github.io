@@ -783,73 +783,93 @@
           const sleep = new THREE.Group(), walk = new THREE.Group(); g.add(sleep, walk);
           // 털 무늬: 등은 진하고, 옆구리엔 물결 줄무늬, 배는 하얗게 (공 모양: 위=등, 아래=배, 앞=u 0.5)
           function furTex(kind) {
-            const W = 512, H = 256, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
+            const f = kind === "head" ? 2 : 1, W = 512 * f, H = 256 * f, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
             x.fillStyle = fur; x.fillRect(0, 0, W, H);
             const gr = x.createLinearGradient(0, 0, 0, H);
-            gr.addColorStop(0, "rgba(74,54,36,0.75)"); gr.addColorStop(0.2, "rgba(74,54,36,0.15)"); gr.addColorStop(0.5, "rgba(0,0,0,0)");
+            gr.addColorStop(0, "rgba(84,62,42,0.6)"); gr.addColorStop(0.22, "rgba(84,62,42,0.12)"); gr.addColorStop(0.5, "rgba(0,0,0,0)");
             x.fillStyle = gr; x.fillRect(0, 0, W, H);
-            for (let i = 0; i < 2500; i++) { const l = Math.random() < 0.5; x.fillStyle = l ? "rgba(225,200,160,0.1)" : "rgba(60,42,28,0.08)"; x.fillRect(Math.random() * W, Math.random() * H, 1, 3); }
-            x.strokeStyle = "rgba(52,40,30,0.72)"; x.lineCap = "round";
-            if (kind === "body") for (let k = 0; k < 16; k++) {           // 옆구리 줄무늬 (등에서 배 쪽으로 가늘어짐)
-              const u = (k + Math.random() * 0.4) / 16 * W; x.lineWidth = 4 + Math.random() * 3; x.beginPath();
-              for (let v = 0.06; v < 0.55; v += 0.04) x.lineTo(u + Math.sin(v * 12 + k) * 9, v * H);
+            x.strokeStyle = "rgba(66,48,34,0.62)"; x.lineCap = "round";
+            if (kind === "body") for (let k = 0; k < 14; k++) {           // 옆구리 줄무늬 (붓으로 그은 듯 부드럽게)
+              const u = (k + Math.random() * 0.4) / 14 * W; x.lineWidth = 5 + Math.random() * 2; x.beginPath();
+              for (let v = 0.06; v < 0.52; v += 0.04) x.lineTo(u + Math.sin(v * 10 + k) * 8, v * H);
               x.stroke();
             }
             if (kind === "ring") for (let k = 0; k < 6; k++) { x.lineWidth = 9; x.beginPath(); x.moveTo(0, (k + 0.5) / 6 * H); x.lineTo(W, (k + 0.5) / 6 * H); x.stroke(); }
-            if (kind === "head") {                                          // 이마의 M 무늬와 뺨 줄
-              for (const du of [-0.05, -0.017, 0.017, 0.05]) { x.lineWidth = 6; x.beginPath(); x.moveTo((0.5 + du) * W, 0.08 * H); x.lineTo((0.5 + du * 1.3) * W, 0.36 * H); x.stroke(); }
-              for (const su of [0.3, 0.7]) for (const dv of [0.45, 0.53]) { x.lineWidth = 4; x.beginPath(); x.moveTo((su - 0.06) * W, dv * H); x.lineTo((su + 0.06) * W, (dv + 0.03) * H); x.stroke(); }
+            if (kind === "head" || kind === "cheek") {                       // 이마의 M 무늬와 뺨 줄
+              if (kind === "head") for (const du of [-0.034, -0.012, 0.012, 0.034]) { x.lineWidth = 5 * f; x.beginPath(); x.moveTo((0.5 + du) * W, 0.1 * H); x.lineTo((0.5 + du * 1.2) * W, 0.33 * H); x.stroke(); }
+              for (const su of [0.32, 0.68]) for (const dv of [0.47, 0.54]) { x.lineWidth = 3.5 * f; x.beginPath(); x.moveTo((su - 0.04) * W, dv * H); x.lineTo((su + 0.04) * W, (dv + 0.02) * H); x.stroke(); }
             }
             const bg = x.createLinearGradient(0, 0, 0, H);                 // 배와 턱 아래는 하얗게
-            bg.addColorStop(kind === "ring" ? 1 : 0.6, "rgba(243,238,230,0)"); bg.addColorStop(kind === "ring" ? 1 : 0.78, "rgba(243,238,230,1)");
+            bg.addColorStop(0.62, "rgba(246,241,232,0)"); bg.addColorStop(0.8, "rgba(246,241,232,1)");
             if (kind !== "ring") { x.fillStyle = bg; x.fillRect(0, 0, W, H); }
-            if (kind === "head") {                                          // 사진의 노벨이: 콧등 흰 줄, 하얀 주둥이·턱
-              const cw = "rgba(246,241,232,";
-              x.fillStyle = cw + "1)"; x.beginPath(); x.moveTo(0.5 * W, 0.3 * H); x.lineTo(0.518 * W, 0.56 * H); x.lineTo(0.482 * W, 0.56 * H); x.closePath(); x.fill();
-              const mg = x.createRadialGradient(0.5 * W, 0.66 * H, 0, 0.5 * W, 0.66 * H, 0.11 * W);
-              mg.addColorStop(0, cw + "1)"); mg.addColorStop(0.75, cw + "1)"); mg.addColorStop(1, cw + "0)");
-              x.save(); x.translate(0.5 * W, 0.66 * H); x.scale(1, 1.15); x.translate(-0.5 * W, -0.66 * H); x.fillStyle = mg; x.fillRect(0, 0, W, H); x.restore();
+            if (kind === "head") {                                          // 얼굴은 그림처럼 직접 그림 (지브리풍: 단순한 눈, 작은 코, ω 입)
+              const P = (u, v) => [u * W, v * H], cw = "rgba(247,243,235,";
+              // 콧등 흰 줄과 하얀 주둥이
+              x.fillStyle = cw + "1)"; x.beginPath(); x.moveTo(...P(0.5, 0.36)); x.quadraticCurveTo(...P(0.515, 0.5), ...P(0.522, 0.56)); x.lineTo(...P(0.478, 0.56)); x.quadraticCurveTo(...P(0.485, 0.5), ...P(0.5, 0.36)); x.fill();
+              for (const s of [-1, 1]) {
+                const mg = x.createRadialGradient(...P(0.5 + s * 0.022, 0.6), 0, ...P(0.5 + s * 0.022, 0.6), 0.05 * W);
+                mg.addColorStop(0, cw + "1)"); mg.addColorStop(0.7, cw + "1)"); mg.addColorStop(1, cw + "0)");
+                x.fillStyle = mg; x.fillRect(0, 0, W, H);
+              }
+              // 볼터치
+              for (const s of [-1, 1]) {
+                const bl = x.createRadialGradient(...P(0.5 + s * 0.1, 0.56), 0, ...P(0.5 + s * 0.1, 0.56), 0.026 * W);
+                bl.addColorStop(0, "rgba(240,150,140,0.55)"); bl.addColorStop(1, "rgba(240,150,140,0)");
+                x.fillStyle = bl; x.fillRect(0, 0, W, H);
+              }
+              // 눈: 진한 테두리, 호박빛 눈동자, 큰 동공, 반짝이 두 개, 위 눈꺼풀 선
+              for (const s of [-1, 1]) {
+                const [ex, ey] = P(0.5 + s * 0.064, 0.46), rx = 0.0235 * W, ry = 0.054 * H;
+                x.fillStyle = "#2B1D14"; x.beginPath(); x.ellipse(ex, ey, rx, ry, 0, 0, 6.2832); x.fill();
+                const ig = x.createRadialGradient(ex, ey + ry * 0.3, 0, ex, ey, rx);
+                ig.addColorStop(0, "#E6D58C"); ig.addColorStop(1, "#A99A52");
+                x.fillStyle = ig; x.beginPath(); x.ellipse(ex, ey + ry * 0.05, rx * 0.84, ry * 0.86, 0, 0, 6.2832); x.fill();
+                x.fillStyle = "#1A120C"; x.beginPath(); x.ellipse(ex - s * rx * 0.05, ey + ry * 0.08, rx * 0.6, ry * 0.68, 0, 0, 6.2832); x.fill();
+                x.fillStyle = "#FFFFFF"; x.beginPath(); x.arc(ex - rx * 0.3, ey - ry * 0.32, rx * 0.26, 0, 6.2832); x.fill();
+                x.beginPath(); x.arc(ex + rx * 0.32, ey + ry * 0.34, rx * 0.11, 0, 6.2832); x.fill();
+                x.strokeStyle = "#2B1D14"; x.lineWidth = 3.2 * f; x.beginPath(); x.ellipse(ex, ey + ry * 0.05, rx * 1.08, ry * 1.06, 0, Math.PI * 1.08, Math.PI * 1.92); x.stroke();
+              }
+              // 작은 분홍 코와 ω 입
+              const [nx, ny] = P(0.5, 0.548);
+              x.fillStyle = "#E7A0A0"; x.strokeStyle = "#B8706E"; x.lineWidth = 1.4 * f; x.lineJoin = "round";
+              x.beginPath(); x.moveTo(nx - 7 * f, ny - 3 * f); x.quadraticCurveTo(nx, ny - 6 * f, nx + 7 * f, ny - 3 * f); x.quadraticCurveTo(nx + 2 * f, ny + 5 * f, nx, ny + 6 * f); x.quadraticCurveTo(nx - 2 * f, ny + 5 * f, nx - 7 * f, ny - 3 * f); x.fill(); x.stroke();
+              x.strokeStyle = "#5A3E30"; x.lineWidth = 2 * f; x.lineCap = "round";
+              x.beginPath(); x.moveTo(nx, ny + 6 * f); x.lineTo(nx, ny + 11 * f); x.stroke();
+              x.beginPath(); x.arc(nx - 5 * f, ny + 11 * f, 5 * f, 0.1, Math.PI - 0.3); x.stroke();
+              x.beginPath(); x.arc(nx + 5 * f, ny + 11 * f, 5 * f, 0.3, Math.PI - 0.1); x.stroke();
             }
-            const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+            const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
           }
-          const tBody = furTex("body"), tHead = furTex("head"), tRing = furTex("ring");
+          const tBody = furTex("body"), tHead = furTex("head"), tRing = furTex("ring"), tCheek = furTex("cheek");
           const mat = (m, tex) => { m.material.map = tex; m.userData.real = new THREE.Color("#FFFFFF"); return m; };
           const S = (grp, r, c, x, y, z, sx = 1, sy = 1, sz = 1, seg = 20) => { const p = part(grp, new THREE.SphereGeometry(r, seg, Math.round(seg * 0.75)), c, x, y, z); p.scale.set(sx, sy, sz); return p; };
           const furS = (grp, r, x, y, z, sx, sy, sz, tex = tBody) => mat(S(grp, r, fur, x, y, z, sx, sy, sz, 24), tex);
 
+          // 외곽선: 뒷면만 보이는 살짝 큰 껍데기 → 그림처럼 테두리가 생김
+          const outl = (m, k = 1.045) => {
+            const o = new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ color: UNSEEN.clone(), side: THREE.BackSide }));
+            o.userData.real = new THREE.Color("#4A3828"); o.userData.outline = true;
+            o.position.copy(m.position); o.quaternion.copy(m.quaternion); o.scale.copy(m.scale).multiplyScalar(k);
+            m.parent.add(o); return m;
+          };
           function head(grp, x, y, z, sleepy) {
-            const h = new THREE.Group(); h.position.set(x, y, z); grp.add(h);
-            furS(h, 0.095, 0, 0, 0, 0.95, 0.9, 1.1, tHead);                                   // 머리 (크고 둥글게)
-            for (const s of [-1, 1]) furS(h, 0.05, 0.01, -0.035, s * 0.045, 0.9, 0.8, 0.9, tHead);  // 볼살
-            S(h, 0.022, white, 0.078, -0.03, 0.015, 0.7, 0.75, 1, 18);                          // 수염 패드 (좌우)
-            S(h, 0.022, white, 0.078, -0.03, -0.015, 0.7, 0.75, 1, 18);
-            S(h, 0.026, white, 0.062, -0.055, 0, 0.9, 0.55, 1.05, 18);                         // 턱                                 // 콧등 하얀 줄
-            S(h, 0.0115, "#E3A0A0", 0.093, -0.013, 0, 0.6, 0.7, 1.25, 14);                          // 작고 동그란 분홍 코
+            const h = new THREE.Group(); h.position.set(x, y, z); h.userData.isHead = true; grp.add(h);
+            outl(furS(h, 0.095, 0, 0, 0, 0.95, 0.9, 1.1, tHead), 1.04);                        // 머리: 눈·코·입은 털 그림에 직접 그려 붙임
+            for (const s of [-1, 1]) outl(furS(h, 0.05, 0.005, -0.035, s * 0.05, 0.85, 0.78, 0.9, tCheek), 1.06);   // 볼살 (얼굴이 동그랗게)
             for (const s of [-1, 1]) {
-              // 눈: 얼굴 곡면 방향으로 돌린 납작한 타원을 표면에 반쯤 묻어서 붙임
-              const eg = new THREE.Group(); eg.position.y = 0.008; eg.rotation.y = -s * 0.42; h.add(eg);
-              S(eg, 0.027, "#2A1E16", 0.0865, 0, 0, 0.3, 1.0, 1, 24);                               // 눈 테두리
-              const ir = S(eg, 0.0245, "#FBF8F1", 0.089, 0, 0, 0.3, 1.0, 1, 24);                  // 연한 호박빛 홍채
-              ir.material.roughness = 0.2;
-              const pu = S(eg, 0.0135, "#17100C", 0.096, 0, 0, 0.12, 1.05, 1, 20);               // 동공
-              pu.material.roughness = 0.1;
-              S(eg, 0.006, "#FFFFFF", 0.098, 0.009, s * -0.006, 0.12, 1, 1, 10);                  // 눈빛
-              const ear = new THREE.Group(); ear.position.set(-0.008, 0.07, s * 0.056); ear.rotation.set(s * 0.3, 0, -0.08); h.add(ear);
-              const eo = part(ear, new THREE.ConeGeometry(0.042, 0.075, 14), fur, 0, 0.03, 0); eo.scale.set(0.5, 1, 1);
-              const ei = part(ear, new THREE.ConeGeometry(0.029, 0.055, 14), pink, 0.012, 0.025, 0); ei.scale.set(0.32, 1, 1);
+              const ear = new THREE.Group(); ear.position.set(-0.012, 0.068, s * 0.055); ear.rotation.set(s * 0.34, 0, -0.1); h.add(ear);
+              const eo = outl(part(ear, new THREE.ConeGeometry(0.04, 0.07, 16), fur, 0, 0.028, 0), 1.08); eo.scale.set(0.5, 1, 1);
+              ear.children[ear.children.length - 1].scale.set(0.54, 1.06, 1.08);
+              const ei = part(ear, new THREE.ConeGeometry(0.027, 0.05, 14), pink, 0.012, 0.022, 0); ei.scale.set(0.32, 1, 1);
             }
-            // 수염: 얇은 흰 선
+            // 수염: 짧고 가는 흰 선
             const pts = [];
             for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
-              const y0 = -0.028 - k * 0.008;
-              pts.push(new THREE.Vector3(0.09, y0, s * 0.03), new THREE.Vector3(0.098, y0 - 0.005 + k * 0.005, s * (0.095 + k * 0.004)));
-            }
-            for (const s of [-1, 1]) {                                                         // 볼터치: 볼 곡면에 붙인 얇은 원
-              const bg = new THREE.Group(); bg.position.y = -0.018; bg.rotation.y = -s * 0.75; h.add(bg);
-              const bl = S(bg, 0.014, "#F2A7A0", 0.083, 0, 0, 0.15, 0.6, 1, 12); bl.material.transparent = true; bl.material.opacity = 0.6; bl.material.depthWrite = false;
+              const y0 = -0.03 - k * 0.007;
+              pts.push(new THREE.Vector3(0.082, y0, s * 0.035), new THREE.Vector3(0.088, y0 - 0.004 + k * 0.005, s * (0.095 + k * 0.004)));
             }
             h.scale.setScalar(1.12);                                                           // 머리를 크게 → 아기 고양이 비율
-            const wh = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: "#FFFFFF", transparent: true, opacity: 0.85 }));
+            const wh = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: "#FFFFFF", transparent: true, opacity: 0.7 }));
             h.add(wh);
             return h;
           }
@@ -867,9 +887,9 @@
           }
 
           // ── 식빵 자세로 쉬는 노벨이 ──
-          furS(sleep, 0.15, -0.02, 0.115, 0, 1.3, 0.78, 1.05);                    // 식빵 몸
+          outl(furS(sleep, 0.15, -0.02, 0.115, 0, 1.3, 0.78, 1.05), 1.03);                    // 식빵 몸
           S(sleep, 0.09, white, 0.1, 0.1, 0, 0.75, 0.95, 1.1);                      // 하얀 가슴
-          for (const s of [-1, 1]) S(sleep, 0.024, white, 0.175, 0.018, s * 0.042, 1.5, 0.7, 1, 14);   // 앞발
+          for (const s of [-1, 1]) outl(S(sleep, 0.024, white, 0.175, 0.018, s * 0.042, 1.5, 0.7, 1, 14), 1.12);   // 앞발
           head(sleep, 0.15, 0.225, 0, false);
           {                                                                       // 몸을 감싸고 앞발 옆에서 끝나는 꼬리 (바닥 위에)
             const cv = new THREE.CatmullRomCurve3([[-0.2, 0.03, 0.02], [-0.25, 0.026, 0.1], [-0.15, 0.022, 0.155], [-0.02, 0.022, 0.165], [0.09, 0.022, 0.135], [0.15, 0.024, 0.09]].map(p => new THREE.Vector3(...p)));
@@ -879,13 +899,13 @@
               pa.setXYZ(i, c.x + (pa.getX(i) - c.x) * k, c.y + (pa.getY(i) - c.y) * k, c.z + (pa.getZ(i) - c.z) * k);
             }
             tg.computeVertexNormals();
-            const tl = part(sleep, tg, fur, 0, 0, 0); mat(tl, tRing); tRing.wrapS = tRing.wrapT = THREE.RepeatWrapping; tRing.repeat.set(1, 1);
+            const tl = part(sleep, tg, fur, 0, 0, 0); mat(tl, tRing); outl(tl, 1.0); sleep.children[sleep.children.length - 1].visible = false; tRing.wrapS = tRing.wrapT = THREE.RepeatWrapping; tRing.repeat.set(1, 1);
             tl.material.map = tRing.clone(); tl.material.map.rotation = Math.PI / 2; tl.material.map.repeat.set(1, 1.2); tl.material.map.needsUpdate = true;
-            S(sleep, 0.0137, "#4A3826", 0.15, 0.024, 0.09, 1, 1, 1, 10);       // 진한 꼬리 끝
+            S(sleep, 0.0155, "#4A3826", 0.15, 0.024, 0.09, 1, 1, 1, 14);       // 진한 꼬리 끝
           }   // 몸에 감은 꼬리
 
           // ── 걷는 노벨이 ──
-          furS(walk, 0.1, -0.01, 0.23, 0, 2.0, 0.95, 0.92);                        // 몸 (한 덩어리로 매끈하게)
+          outl(furS(walk, 0.1, -0.01, 0.23, 0, 2.0, 0.95, 0.92), 1.03);                        // 몸 (한 덩어리로 매끈하게)
           S(walk, 0.07, white, 0.15, 0.21, 0, 0.7, 1.05, 0.95);                      // 하얀 가슴
           const wh = head(walk, 0.2, 0.31, 0, false);
           furS(walk, 0.06, 0.14, 0.27, 0, 1.2, 1.1, 0.95).rotation.z = -0.6;          // 목
@@ -901,6 +921,15 @@
           walk.visible = false;
           sleep.scale.setScalar(1.25); walk.scale.setScalar(1.25);
           g.userData.cat = { sleep, walk, legs, tail, head: wh };
+          // 지브리풍 만화 음영: 빛을 3단계로 끊어서 칠함
+          const gm = new THREE.DataTexture(new Uint8Array([172, 172, 172, 255, 218, 218, 218, 255, 255, 255, 255, 255]), 3, 1);
+          gm.minFilter = gm.magFilter = THREE.NearestFilter; gm.needsUpdate = true;
+          g.traverse((m) => {
+            if (!m.isMesh || !m.material.isMeshStandardMaterial) return;
+            const o = m.material;
+            for (let q = m.parent; q && q !== g; q = q.parent) if (q.userData.isHead) m.castShadow = false;   // 머리 그림자가 몸을 어둡게 덮지 않게
+            m.material = new THREE.MeshToonMaterial({ color: o.color, map: o.map, gradientMap: gm, transparent: o.transparent, opacity: o.opacity, depthWrite: o.depthWrite });
+          });
         },
         vase(g) {
           part(g, C(0.06, 0.08, 0.22, 16), "#3E6B57", 0, 0.11, 0);
