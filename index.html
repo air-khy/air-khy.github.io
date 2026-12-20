@@ -759,8 +759,14 @@
       const byId = Object.fromEntries(objects.map((o) => [o.id, o]));
 
       // 메인 화면에도 '지금 카메라에 잡힌 물체'를 3D 박스와 라벨로 표시
-      const detMat = new THREE.LineBasicMaterial({ color: "#2D4BF0" });
+      // 물체 종류마다 다른 색(같은 종류는 같은 색). 흰 글씨가 잘 읽히는 진한 색만 씀
+      const PALETTE = ["#2D4BF0", "#D9480F", "#2B8A3E", "#C2255C", "#7048E8", "#0B7285", "#B8860B", "#E03131", "#1971C2", "#5C940D", "#AE3EC9", "#495057", "#D6336C", "#087F5B"];
+      const clsColor = {};
+      for (const o of objects) if (!(o.cls in clsColor)) clsColor[o.cls] = PALETTE[Object.keys(clsColor).length % PALETTE.length];
+      clsColor["1st paper"] = "#E03131";
       for (const o of objects) {
+        o.color = clsColor[o.cls];
+        const detMat = new THREE.LineBasicMaterial({ color: o.color });
         const size = o.box.getSize(new THREE.Vector3()), c = o.box.getCenter(new THREE.Vector3());
         const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(size.x + 0.06, size.y + 0.04, size.z + 0.06)), detMat);
         box.position.copy(c); box.visible = false; box.renderOrder = 3;
@@ -852,19 +858,67 @@
       }
 
       /* =========================================================
-         4. 로봇 (몸체 + 기둥 + 카메라 머리)
+         4. 로봇 (작은 휴머노이드: 다리·팔·머리 관절, 머리에 카메라)
          ========================================================= */
       const robot = new THREE.Group();
       const sigMat = new THREE.MeshLambertMaterial({ color: SIG });
       const darkMat = new THREE.MeshLambertMaterial({ color: INK });
-      const base = new THREE.Mesh(C(0.24, 0.26, 0.16, 32), sigMat); base.position.y = 0.1;
-      const mast = new THREE.Mesh(C(0.025, 0.025, 0.55), darkMat); mast.position.y = 0.45;
-      const head = new THREE.Mesh(B(0.12, 0.1, 0.18), darkMat); head.position.set(0.02, 0.76, 0);
-      const lens = new THREE.Mesh(C(0.035, 0.035, 0.03, 16), sigMat); lens.rotation.z = H; lens.position.set(0.09, 0.76, 0);
-      robot.add(base, mast, head, lens);
+      const lightMat = new THREE.MeshLambertMaterial({ color: "#E9EAE4" });
+      const HIP_Y = 0.42, LEG = 0.19, ARM = 0.14;
+      const mesh = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
+      const joint = (x, y, z, parent) => { const j = new THREE.Group(); j.position.set(x, y, z); parent.add(j); return j; };
+      const body = joint(0, 0, 0, robot);                              // 걸을 때 위아래·좌우로 흔들리는 몸
+      mesh(B(0.11, 0.07, 0.17), darkMat, 0, HIP_Y + 0.02, 0, body);   // 골반
+      const chest = joint(0, HIP_Y + 0.06, 0, body);
+      mesh(B(0.13, 0.2, 0.2), lightMat, 0, 0.1, 0, chest);           // 몸통
+      mesh(B(0.02, 0.09, 0.12), sigMat, 0.07, 0.12, 0, chest);       // 가슴 패널
+      mesh(C(0.025, 0.025, 0.05, 12), darkMat, 0, 0.225, 0, chest);   // 목
+      const headJ = joint(0, 0.28, 0, chest);
+      mesh(B(0.13, 0.12, 0.15), lightMat, 0, 0, 0, headJ);           // 머리
+      mesh(B(0.02, 0.05, 0.12), darkMat, 0.066, 0.01, 0, headJ);     // 바이저
+      const lensM = mesh(C(0.025, 0.025, 0.03, 16), sigMat, 0.08, 0.01, 0, headJ); lensM.rotation.z = H;
+      const legs = [], arms = [];
+      for (const sz of [-1, 1]) {
+        const hip = joint(0, HIP_Y, sz * 0.055, body);
+        mesh(B(0.06, LEG, 0.06), darkMat, 0, -LEG / 2, 0, hip);
+        const knee = joint(0, -LEG, 0, hip);
+        mesh(B(0.055, LEG, 0.055), lightMat, 0, -LEG / 2, 0, knee);
+        const ankle = joint(0, -LEG, 0, knee);
+        mesh(B(0.12, 0.035, 0.065), darkMat, 0.02, -0.02, 0, ankle);
+        legs.push({ hip, knee, ankle });
+        const sh = joint(0, 0.18, sz * 0.125, chest);
+        mesh(B(0.045, ARM, 0.045), lightMat, 0, -ARM / 2, 0, sh);
+        const el = joint(0, -ARM, 0, sh);
+        mesh(B(0.04, 0.12, 0.04), darkMat, 0, -0.06, 0, el);
+        sh.rotation.x = sz * 0.08;
+        arms.push({ sh, el });
+      }
       robot.traverse((m) => { if (m.isMesh) m.castShadow = true; });
       toOverlay(robot);
       scene.add(robot);
+      // 걸음새: 이동 거리와 제자리 회전에 맞춰 위상을 돌리고, 관절 각도를 계산
+      const gait = { p: 0, w: 0, bob: 0 };
+      function pose() {
+        const p = gait.p, w = gait.w, sp = Math.sin(p), cp = Math.cos(p);
+        legs.forEach((L, i) => {
+          const s = i ? -1 : 1, ph = s * sp, swing = Math.max(0, s * cp);
+          L.hip.rotation.z = w * (0.42 * ph + 0.12 * swing);
+          L.knee.rotation.z = -w * 0.75 * swing;
+          L.ankle.rotation.z = w * (0.35 * swing - 0.15 * ph);
+        });
+        arms.forEach((A, i) => {
+          const s = i ? 1 : -1;
+          A.sh.rotation.z = w * 0.4 * s * sp;
+          A.el.rotation.z = 0.25 + w * 0.2;
+        });
+        gait.bob = w * 0.014 * (Math.abs(cp) - 0.6);
+        body.position.y = gait.bob - w * 0.01;
+        body.position.z = w * 0.012 * sp;
+        chest.rotation.x = -w * 0.04 * sp;
+        chest.rotation.z = -w * 0.05;                                   // 걸을 때 살짝 앞으로 기울임
+        headJ.rotation.x = w * 0.04 * sp;                               // 머리는 흔들림을 덜어 줌
+      }
+      pose();
 
       const eye = new THREE.PerspectiveCamera(62, 1.6, 0.05, 30);   // 로봇 카메라
       eye.layers.enable(2);
@@ -1005,13 +1059,13 @@
       const frustum = new THREE.Frustum(), pv = new THREE.Matrix4();
       let poseKey = "";
       function updateEye() {
-        const key = state.x.toFixed(3) + "," + state.z.toFixed(3) + "," + state.h.toFixed(4) + "," + eye.aspect.toFixed(3) + "," + state.look.toFixed(3);
+        const key = state.x.toFixed(3) + "," + state.z.toFixed(3) + "," + state.h.toFixed(4) + "," + eye.aspect.toFixed(3) + "," + state.look.toFixed(3) + "," + gait.bob.toFixed(4);
         if (key === poseKey) return;
         poseKey = key;
         const fov = 62 + (state.focusFov - 62) * state.look;          // 도착하면 랜드마크가 화면에 꽉 차게 화각·각도를 맞춤
         if (Math.abs(eye.fov - fov) > 1e-3) { eye.fov = fov; eye.updateProjectionMatrix(); }
         FOV_H = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(eye.fov / 2)) * eye.aspect);
-        eye.position.set(state.x + Math.cos(state.h) * 0.1, 0.76, state.z + Math.sin(state.h) * 0.1);
+        eye.position.set(state.x + Math.cos(state.h) * 0.1, 0.76 + gait.bob, state.z + Math.sin(state.h) * 0.1);
         eye.lookAt(state.x + Math.cos(state.h) * 2, 0.6 + (state.focusY - 0.6) * state.look, state.z + Math.sin(state.h) * 2);
         eye.updateMatrixWorld();
         pv.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse);
@@ -1146,6 +1200,18 @@
       let lastRoom = roomAt(state.x, state.z);
       const trail = []; let travelled = 0;
       function step(dt) {
+        const px0 = state.x, pz0 = state.z, ph0 = state.h;
+        stepMove(dt);
+        const dist = Math.hypot(state.x - px0, state.z - pz0), turn = Math.abs(wrap(state.h - ph0));
+        gait.p = (gait.p + dist / 0.42 * 6.2832 + turn * 1.6) % 62.832;   // 걸음 하나 ≈ 21cm, 제자리 회전도 발을 디딤
+        const target = Math.min(1, dist / Math.max(dt, 1e-3) / 0.5 + (turn > 1e-4 ? 0.55 : 0));
+        gait.w += (target - gait.w) * Math.min(1, dt * 6);
+        if (gait.w < 0.02 && target === 0) {                            // 멈추면 다리를 모으며 선 자세로
+          gait.p += (Math.round(gait.p / Math.PI) * Math.PI - gait.p) * Math.min(1, dt * 8);
+        }
+        pose();
+      }
+      function stepMove(dt) {
         state.look += (state.focus - state.look) * Math.min(1, dt * 2.2);
         if (Math.abs(state.focus - state.look) < 0.002) state.look = state.focus;
         if (state.spin > 0) {                               // 처음: 제자리에서 한 바퀴 둘러보기
@@ -1264,9 +1330,9 @@
       /* =========================================================
          10. 로봇 카메라 화면의 박스
          ========================================================= */
-      const bbs = objects.map(() => {
-        const d = document.createElement("div"); d.className = "bb";
-        const s = document.createElement("span"); d.appendChild(s);
+      const bbs = objects.map((o) => {
+        const d = document.createElement("div"); d.className = "bb"; d.style.borderColor = o.color;
+        const s = document.createElement("span"); s.style.background = o.color; d.appendChild(s);
         camEl.appendChild(d); return d;
       });
       const corner = new THREE.Vector3();
