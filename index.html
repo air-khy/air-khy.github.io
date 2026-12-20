@@ -283,9 +283,9 @@
     // 첫 화면: 이름이 WebGL 조각으로 모이는 동안 진짜 글자는 숨김. 실패해도 3.5초 뒤 무조건 보임
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       var fxOpen = true;                                         // 풀스크린 오프닝 (WebGL이 안 되면 바로 풀림)
-      document.documentElement.classList.add("fx-open"); setTimeout(function () { document.documentElement.classList.remove("fx-open"); }, 11500);
+      document.documentElement.classList.add("fx-open"); setTimeout(function () { document.documentElement.classList.remove("fx-open"); }, 13500);
       document.documentElement.classList.add("name-anim");
-      window.__nameT = setTimeout(function () { document.documentElement.classList.remove("name-anim"); }, fxOpen ? 13500 : 4000);
+      window.__nameT = setTimeout(function () { document.documentElement.classList.remove("name-anim"); }, fxOpen ? 15500 : 4000);
     }
   </script>
 </head>
@@ -2129,7 +2129,7 @@
         ov.appendChild(r2.domElement); document.body.appendChild(ov);
         const cam2 = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 100);
         cam2.layers.enable(OVERLAY);                         // 위에서 보는 낮은 벽과 로봇도 보이게
-        const T0 = 3.2, TB = 1.8, T1 = 2.4, T2 = 1.4, t0 = performance.now() + (T0 + TB) * 1000;   // 노벨이 클로즈업 → 집 한 바퀴 → 카드로
+        const T0 = 3.2, TB = 3.2, T1 = 2.4, T2 = 1.4, t0 = performance.now() + (T0 + TB) * 1000;   // 노벨이 클로즈업 → 집 한 바퀴 → 카드로
         const nob = byId.cat, nh = -nob.g.rotation.y, head = new THREE.Vector3(nob.x + Math.cos(nh) * 0.24, 0.3, nob.z + Math.sin(nh) * 0.24);
         const side = nh + 0.15, cq = new THREE.Quaternion(), oq = new THREE.Quaternion(), cp = new THREE.Vector3();
         function closePose(k) {                               // 노벨이 얼굴 앞에서 천천히 뒤로 물러남
@@ -2156,7 +2156,7 @@
           paint(t < T1 ? 0 : Math.min(1, (t - T1) / T2));
           let x = 0, y = 0, w = innerWidth, h = innerHeight;
           const tc = t + T0 + TB;
-          tag.style.opacity = tc < 0.3 ? tc / 0.3 : tc < T0 ? 1 : Math.max(0, 1 - (tc - T0) / 0.5);
+          tag.style.opacity = tc < 0.3 ? tc / 0.3 : tc < T0 ? 1 : Math.max(0, 1 - (tc - T0) / 1.2);
           if (tc < T0) closePose(tc / T0);
           else if (t < 0) {                                   // 노벨이에서 보던 방향 그대로 뒤로·위로 줌아웃 → 집 전체
             const k = (tc - T0) / TB, e = k * k * (3 - 2 * k), H0 = new THREE.Vector3(head.x, 0.25, head.z);
