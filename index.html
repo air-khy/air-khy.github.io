@@ -1957,8 +1957,12 @@
           cam2.position.set(Math.sin(a) * R, y, Math.cos(a) * R * 0.9);
           cam2.lookAt(target);
         }
+        // 오프닝 동안은 집 전체를 원래 색으로 보여 주고, 카드로 들어가면서 '아직 못 본' 색으로 빠짐
+        const paint = (k) => { for (const o of objects) if (!o.seen) for (const m of o.meshes) m.material.color.copy(m.userData.real).lerp(UNSEEN, k); };
+        paint(0);
         (function tick(now) {
           const t = (now - t0) / 1000;
+          paint(t < T1 ? 0 : Math.min(1, (t - T1) / (T2 * 0.7)));
           let x = 0, y = 0, w = innerWidth, h = innerHeight;
           if (t < T1) { orbitPose(ease(t / T1)); }
           else {
@@ -1982,21 +1986,25 @@
       }
 
       const QS = new URLSearchParams(location.search);
-      const fxOn = (k) => (QS.get("fx") || "").split(",").includes(String(k));
       // 2) 방문자의 실제 시각에 맞춘 빛: 아침 햇살 → 한낮 → 노을 → 밤(스탠드 불)
-      if (fxOn(2)) {
+      {
         // 천장 조명: 방마다 테이블 위에 펜던트 등. 저녁이 되면 켜짐
         const ceil = [], bulbs = [];
         const cordMat = new THREE.MeshStandardMaterial({ color: "#3A3530", roughness: 0.6 });
         const shadeMat = new THREE.MeshStandardMaterial({ color: "#EDE4D6", roughness: 0.7, side: THREE.DoubleSide });
-        for (const [x, z] of [[-4.35, -0.85], [0, -1.25], [3.45, -0.15], [-2.6, 2.75], [2.6, 2.75]]) {
+        for (const [x, z] of [
+          [-4.35, -0.85], [-4.4, -2.9], [-3.0, 0.6],                 // About
+          [0, -1.25], [0, -3.0], [-1.0, 0.5], [1.0, 0.5],            // Papers
+          [3.45, -0.15], [4.3, -2.7], [5.0, 0.6],                    // Contact
+          [-4.6, 2.75], [-1.6, 2.75], [1.6, 2.75], [4.6, 2.75]       // Hall
+        ]) {
           const g = new THREE.Group(); g.position.set(x, 0, z);
           const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 6), cordMat); cord.position.y = 2.25;
           const shade = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.13, 24, 1, true), shadeMat); shade.position.y = 2.06;
           const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshStandardMaterial({ color: "#FFF4E0", emissive: new THREE.Color("#FFD9A0"), emissiveIntensity: 0 }));
           bulb.position.y = 2.0; bulbs.push(bulb.material);
           g.add(cord, shade, bulb); scene.add(g);
-          const l = new THREE.PointLight(0xFFD7A8, 0, 6, 1.4); l.position.set(x, 1.95, z); scene.add(l); ceil.push(l);
+          const l = new THREE.PointLight(0xFFD7A8, 0, 4.5, 1.5); l.position.set(x, 1.95, z); scene.add(l); ceil.push(l);
         }
         const N = ["#8FA6E0", 0.18, [-0.5, 1.0], "#FFE4C8", "#7A6858", 0.62, 0.2, 2.6, 1.5, "#9DB4FF", 0.0, "#2B3958", 7.5, 2.2];
         const KEYS = [
@@ -2012,14 +2020,30 @@
         const shades = []; scene.traverse((m) => { if (m.isMesh && m.material.emissive && m.material.emissiveIntensity > 0 && !bulbs.includes(m.material)) shades.push(m.material); });
         const c1 = new THREE.Color(), c2 = new THREE.Color();
         const mixC = (a, b, t, out) => out.copy(c1.set(a)).lerp(c2.set(b), t);
-        const tag = document.createElement("span"); tag.className = "fx-clock"; viewEl.appendChild(tag);
+        // 오른쪽 위 시계 버튼: 누르면 시간 막대가 열리고, 끌어서 낮·밤을 직접 바꿀 수 있음
+        const tag = document.createElement("button"); tag.type = "button"; tag.className = "fx-clock"; tag.title = "Change the time of day";
+        const pop = document.createElement("div"); pop.className = "fx-pop"; pop.hidden = true;
+        pop.innerHTML = '<input type="range" min="0" max="24" step="0.1" aria-label="Time of day"><button type="button">Now</button>';
+        viewEl.append(tag, pop);
+        const slider = pop.querySelector("input"), nowBtn = pop.querySelector("button");
+        let manual = QS.get("hour") != null ? parseFloat(QS.get("hour")) : null;
+        tag.addEventListener("click", () => { pop.hidden = !pop.hidden; });
+        slider.addEventListener("input", () => { manual = parseFloat(slider.value); applyLight(); });
+        nowBtn.addEventListener("click", () => { manual = null; applyLight(); });
         const st = document.createElement("style");
-        st.textContent = ".fx-clock { position: absolute; right: 0.9rem; top: 0.7rem; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }";
+        st.textContent = `.fx-clock { position: absolute; right: 0.6rem; top: 0.45rem; z-index: 3; font: inherit; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; background: none; border: 1px solid transparent; padding: 0.15rem 0.4rem; cursor: pointer; }
+          .fx-clock:hover, .fx-clock:focus-visible { border-color: var(--line); color: var(--ink); }
+          .fx-clock::before { content: "◐ "; }
+          .fx-pop { position: absolute; right: 0.6rem; top: 2rem; z-index: 3; display: flex; gap: 0.4rem; align-items: center; background: var(--bg); border: 1px solid var(--line); padding: 0.3rem 0.45rem; }
+          .fx-pop[hidden] { display: none; }
+          .fx-pop input { width: 9rem; accent-color: var(--ink); }
+          .fx-pop button { font: inherit; font-size: 0.75rem; background: none; border: 1px solid var(--line); padding: 0.05rem 0.4rem; cursor: pointer; color: var(--ink); }`;
         document.head.appendChild(st);
         const phase = (h) => h < 5.2 || h >= 21 ? "night" : h < 7.5 ? "sunrise" : h < 11 ? "morning" : h < 15 ? "midday" : h < 17.4 ? "afternoon" : h < 19 ? "golden hour" : "dusk";
         function applyLight() {
-          const now = new Date(), fixed = QS.get("hour");
-          const h = fixed != null ? parseFloat(fixed) : now.getHours() + now.getMinutes() / 60;
+          const now = new Date();
+          const h = manual != null ? manual : now.getHours() + now.getMinutes() / 60;
+          if (document.activeElement !== slider) slider.value = h;
           let k = 0; while (k < KEYS.length - 2 && KEYS[k + 1][0] <= h) k++;
           const A = KEYS[k], B = KEYS[k + 1], t = Math.min(1, Math.max(0, (h - A[0]) / (B[0] - A[0])));
           const L = (i) => A[i] + (B[i] - A[i]) * t;
