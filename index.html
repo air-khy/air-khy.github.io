@@ -835,7 +835,7 @@
         ["achair2", "about", "armchair", 0.86, -2.7, 0.75, -H, (g) => make.sofa(g, 0.85, 0.8, "#6E7F6A", false)],
         ["plant4", "about", "plant", 0.87, -5.55, 1.1, 0, (g) => make.plant(g, 0.85)],
         ["art1", "about", "painting", 0.91, -5.93, -0.9, H, (g) => make.painting(g, 1.0, 0.62, "sea")],
-        ["cat", "about", "cat", 0.93, -3.75, -0.2, 0.6, (g) => make.cat(g)],
+        ["cat", "about", "cat", 0.93, -4.9, -0.45, 1.2, (g) => make.cat(g)],   // 소파와 테이블 사이(로봇 길을 막지 않는 자리)
         ["vase1", "about", "vase", 0.80, -4.35, -0.85, 0, (g) => { make.vase(g); g.children.forEach((c) => c.position.y += 0.42); }],
 
         // Papers: 도서관
@@ -921,7 +921,7 @@
          3. 경로 계획 (A*)
          ========================================================= */
       const RES = 0.1, GW = 120, GH = 80, INFL = 0.3;
-      const blocked = new Uint8Array(GW * GH);
+      const blocked = new Uint8Array(GW * GH), wallOnly = new Uint8Array(GW * GH);
       const ccx = (i) => -6 + (i + 0.5) * RES, ccz = (j) => -4 + (j + 0.5) * RES;
       const distSeg = (px, pz, w) => {
         const ex = w.x2 - w.x1, ez = w.z2 - w.z1;
@@ -931,6 +931,7 @@
       for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
         const px = ccx(i), pz = ccz(j);
         let b = walls.some((w) => distSeg(px, pz, w) < INFL);
+        wallOnly[j * GW + i] = b ? 1 : 0;
         if (!b) b = objects.some((o) => !o.walkable && px > o.box.min.x - 0.28 && px < o.box.max.x + 0.28 && pz > o.box.min.z - 0.28 && pz < o.box.max.z + 0.28);
         blocked[j * GW + i] = b ? 1 : 0;
       }
@@ -949,7 +950,12 @@
         for (let k = 1; k < n; k++) if (!isFree(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)) return false;
         return true;
       }
+      // 가구 때문에 길이 안 나오면 벽만 피하는 길로 다시 찾음(절대 벽을 뚫고 가지 않게)
       function plan(from, to) {
+        const r = search(from, to, blocked);
+        return r || search(from, to, wallOnly) || [from];
+      }
+      function search(from, to, blocked) {
         const [si, sj] = nearestFree(...cellOf(...from)), [gi, gj] = nearestFree(...cellOf(...to));
         const N = GW * GH, g = new Float32Array(N).fill(Infinity), came = new Int32Array(N).fill(-1), done = new Uint8Array(N);
         const heap = [], hf = [];
@@ -983,6 +989,7 @@
             if (ng < g[m]) { g[m] = ng; came[m] = n; push(m, ng + h(a, b)); }
           }
         }
+        if (!done[goal]) return null;
         const cells = []; for (let n = goal; n !== -1; n = came[n]) cells.push([ccx(n % GW), ccz((n / GW) | 0)]);
         cells.reverse();
         const pts = [from, ...cells.slice(1, -1), to];
