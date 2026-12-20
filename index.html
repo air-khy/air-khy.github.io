@@ -43,6 +43,12 @@
     /* ---------- 머리글 ---------- */
     .site { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; padding: 2.25rem 0 1.4rem; border-bottom: 1px solid var(--rule); }
     h1 { margin: 0; font-size: 2rem; line-height: 1.15; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
+    .site > div { position: relative; }
+    h1 { transition: color .35s ease; }
+    .name-anim .site h1 { color: transparent; }
+    .name-fx { position: absolute; pointer-events: none; z-index: 5; }
+    .name-box { position: absolute; pointer-events: none; border: 1.5px solid var(--signal); opacity: 0; transition: opacity .3s; }
+    .name-box span { position: absolute; left: -1.5px; bottom: 100%; background: var(--signal); color: #fff; font-size: 0.6875rem; padding: 0.05rem 0.3rem; white-space: nowrap; }
     .role { margin: 0.35rem 0 0; color: var(--muted); font-size: 1rem; }
     .menu { display: flex; gap: 0.4rem; flex-wrap: nowrap; }
     .btn {
@@ -254,6 +260,13 @@
     .no-webgl .card { display: none; }
     .no-webgl main { grid-template-columns: 1fr; }
   </style>
+  <script>
+    // 첫 화면: 이름이 WebGL 조각으로 모이는 동안 진짜 글자는 숨김. 실패해도 3.5초 뒤 무조건 보임
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches && sessionStorage.getItem("nameSeen") !== "1") {
+      document.documentElement.classList.add("name-anim");
+      window.__nameT = setTimeout(function () { document.documentElement.classList.remove("name-anim"); }, 4000);
+    }
+  </script>
 </head>
 <body>
   <div class="wrap">
@@ -1992,6 +2005,86 @@
       }
       document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); });
       kick();
+    }
+  </script>
+  <!-- 첫 화면: 이름이 흩어진 조각에서 모여 글자가 되고, 로봇처럼 "인식" 박스가 잠깐 뜸 -->
+  <script type="module">
+    import * as THREE from "three";
+    const root = document.documentElement, h1 = document.querySelector(".site h1");
+    const done = () => { root.classList.remove("name-anim"); sessionStorage.setItem("nameSeen", "1"); };
+    if (root.classList.contains("name-anim")) (document.fonts ? document.fonts.ready : Promise.resolve()).then(run).catch(done);
+
+    function run() {
+      let r; try { r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { return done(); }
+      clearTimeout(window.__nameT);               // 애니메이션이 시작됐으니 안전장치는 끝날 때 직접 처리
+      const host = h1.parentElement, hb = h1.getBoundingClientRect(), pb = host.getBoundingClientRect();
+      const PAD = 90, W = Math.ceil(hb.width + PAD * 2), H = Math.ceil(hb.height + PAD * 2), dpr = Math.min(devicePixelRatio, 2);
+      // 1) 글자를 실제 위치 그대로 2D 캔버스에 그림 (글자마다 Range로 위치를 잼)
+      const c = document.createElement("canvas"); c.width = W * dpr; c.height = H * dpr;
+      const g = c.getContext("2d"), cs = getComputedStyle(h1);
+      g.scale(dpr, dpr); g.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; g.fillStyle = "#000";
+      const m = g.measureText("Hg"), asc = m.fontBoundingBoxAscent || parseFloat(cs.fontSize) * 0.9;
+      const tn = h1.firstChild, rg = document.createRange();
+      for (let i = 0; i < tn.length; i++) {
+        rg.setStart(tn, i); rg.setEnd(tn, i + 1);
+        const b = rg.getBoundingClientRect(); if (!b.width) continue;
+        g.fillText(tn.data[i], b.left - hb.left + PAD, b.top - hb.top + PAD + asc);
+      }
+      // 2) 칠해진 픽셀을 조각으로
+      const d = g.getImageData(0, 0, c.width, c.height).data, step = Math.max(1, Math.round(1.6 * dpr));
+      const end = [], from = [], delay = [];
+      for (let y = 0; y < c.height; y += step) for (let x = 0; x < c.width; x += step) {
+        if (d[(y * c.width + x) * 4 + 3] < 110) continue;
+        const ex = x / dpr, ey = y / dpr, a = Math.random() * Math.PI * 2, rr = 30 + Math.random() * 130;
+        end.push(ex, -ey);
+        from.push(Math.cos(a) * rr * 1.4, Math.sin(a) * rr * 0.45, 0.3 + Math.random() * 2.2);   // 흩어진 정도, 처음 크기
+        delay.push((ex - PAD) / hb.width * 0.55 + Math.random() * 0.25);                        // 왼쪽 글자부터 모임
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(end, 2));
+      geo.setAttribute("from", new THREE.Float32BufferAttribute(from, 3));
+      geo.setAttribute("delay", new THREE.Float32BufferAttribute(delay, 1));
+      const ink = new THREE.Color("#1C1A17");
+      const mat = new THREE.ShaderMaterial({
+        transparent: true, depthTest: false,
+        uniforms: { uT: { value: 0 }, uPx: { value: step * 1.05 }, uInk: { value: ink }, uSig: { value: new THREE.Color("#2D4BF0") } },
+        vertexShader: `
+          attribute vec3 from; attribute float delay; uniform float uT, uPx; varying float vP;
+          void main() {
+            float p = clamp((uT - delay) / 1.0, 0.0, 1.0); vP = p;
+            float e = 1.0 - pow(1.0 - p, 3.0);
+            vec2 off = from.xy * (1.0 - e); off.y += sin(e * 3.14159) * 18.0 * sign(from.x);   // 살짝 휘며 들어옴
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy + off, 0.0, 1.0);
+            gl_PointSize = uPx * mix(from.z, 1.0, e);
+          }`,
+        fragmentShader: `
+          uniform vec3 uInk, uSig; varying float vP;
+          void main() {
+            float a = smoothstep(0.0, 0.12, vP);
+            gl_FragColor = vec4(mix(uSig, uInk, smoothstep(0.55, 1.0, vP)), a);
+          }`
+      });
+      const scene = new THREE.Scene(); scene.add(new THREE.Points(geo, mat));
+      const cam = new THREE.OrthographicCamera(0, W, 0, -H, -1, 1);
+      r.setPixelRatio(dpr); r.setSize(W, H);
+      const cv = r.domElement; cv.className = "name-fx";
+      cv.style.left = (hb.left - pb.left - PAD) + "px"; cv.style.top = (hb.top - pb.top - PAD) + "px";
+      host.appendChild(cv);
+      const box = document.createElement("div"); box.className = "name-box";
+      box.style.left = (hb.left - pb.left - 6) + "px"; box.style.top = (hb.top - pb.top - 3) + "px";
+      box.style.width = (hb.width + 12) + "px"; box.style.height = (hb.height + 6) + "px";
+      box.innerHTML = "<span>person · Hanyoung Kim 0.99</span>"; host.appendChild(box);
+
+      const T = 1.85, t0 = performance.now();
+      (function frame(now) {
+        const t = (now - t0) / 1000; mat.uniforms.uT.value = t; r.render(scene, cam);
+        if (t < T) return requestAnimationFrame(frame);
+        done();                                   // 진짜 글자를 보이게 하고 조각은 사라짐
+        cv.style.transition = "opacity .35s"; cv.style.opacity = "0";
+        box.style.opacity = "1";
+        setTimeout(() => { box.style.transition = "opacity .6s"; box.style.opacity = "0"; }, 1300);
+        setTimeout(() => { cv.remove(); box.remove(); r.dispose(); }, 2200);
+      })(t0);
     }
   </script>
 </body>
