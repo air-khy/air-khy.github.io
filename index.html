@@ -1270,11 +1270,13 @@
         camEl.appendChild(d); return d;
       });
       const corner = new THREE.Vector3();
+      // 책장 앞에 붙어 화각을 바꿨을 때는 책장 박스를 숨기고 그 안의 물체(1st paper)만 보여 줌
+      const closeUp = (o) => state.focus > 0 && o.id === "shelf1";
       function drawBoxes() {
         const cw = camRect.w, ch = camRect.h, placed = [];
         objects.forEach((o, i) => {
           const el = bbs[i];
-          if (!o.seen || !visible(o) || o.walkable) { el.style.display = "none"; return; }
+          if (!o.seen || !visible(o) || o.walkable || closeUp(o)) { el.style.display = "none"; return; }
           let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity, front = false;
           const b = o.box;
           for (let k = 0; k < 8; k++) {
@@ -1533,7 +1535,7 @@
           const v = visible(o);
           if (perceiving && !o.seen && v) observe(o, time);
           else if (perceiving && o.seen && v && time - o.lastObs > 0.4 && o.n < 60) { o.lastObs = time; refine(o); }
-          o.det.visible = perceiving && v && !o.walkable;
+          o.det.visible = perceiving && v && !o.walkable && !closeUp(o);
         }
         if (graphDirty) syncGraph(true);
         moveGraph(Math.min(1, dt * 3));
