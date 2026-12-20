@@ -1925,6 +1925,239 @@
         window.__afterIntro = () => finishIntro();
       };
       window.robotGo = (id) => { if (!introDone) finishIntro(id); else window.goTo(id); };
+      /* =========================================================
+         14. 실험 (미리보기 주소 ?lab 에서만 켜짐)
+             1) 방문자: 마우스가 집 안의 사람이 되어 돌아다니고, 로봇이 알아보고 쳐다봄
+             2) 로봇 눈: 페이지 전체를 로봇 카메라처럼 보고 글·그림·버튼을 인식
+             3) 바닥 투사: 지금 열린 섹션의 글이 그 방 바닥에 비침
+         ========================================================= */
+      const LAB = new URLSearchParams(location.search).get("lab");
+      const labOn = (k) => LAB !== null && (LAB === "" || LAB.split(",").includes(String(k)));
+      let labTick = () => {}, labDraw = () => {};
+      const curRoom = () => { const s = document.querySelector(".section:not([hidden])"); return s ? s.dataset.section : "about"; };
+
+      if (labOn(1)) {
+        const vis = new THREE.Group(), vMat = new THREE.MeshStandardMaterial({ color: "#E8590C", roughness: 0.7 });
+        const vBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.72, 6, 14), vMat); vBody.position.y = 0.6;
+        const vHead = new THREE.Mesh(new THREE.SphereGeometry(0.125, 20, 14), new THREE.MeshStandardMaterial({ color: "#F1C9A5", roughness: 0.8 })); vHead.position.y = 1.32;
+        const vNose = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.03), vHead.material); vNose.position.set(0.12, 1.32, 0);
+        vis.add(vBody, vHead, vNose); vis.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+        vis.visible = false; scene.add(vis);
+        const DOORX = { about: -3.8, papers: 0, contact: 3.8 }, XR = { about: [-6, -2], papers: [-2, 2], contact: [2, 6] };
+        const contentEl = document.querySelector(".content");
+        let vx = 0, vz = 2.6, vh = -H, vRoom = null, vGoal = null, vPath = [], vActive = -9, planAt = -9, walkT = 0;
+        let baseH = null, baseFocus = 0, loggedRooms = new Set();
+        document.addEventListener("pointermove", (e) => {
+          const r = contentEl.getBoundingClientRect();
+          if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+          const room = curRoom(), [x1, x2] = XR[room];
+          const u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
+          let x = x1 + 0.6 + u * (x2 - x1 - 1.2), z = -3.4 + v * 4.3;
+          const [i, j] = nearestFree(...cellOf(x, z));
+          vGoal = [ccx(i), ccz(j)]; vActive = time;
+          if (room !== vRoom) { vRoom = room; vx = DOORX[room]; vz = 2.2; vPath = []; planAt = -9; vis.visible = true; }
+        });
+        const vBox = document.createElement("div"); vBox.className = "bb"; vBox.style.borderColor = "#E8590C";
+        const vLab = document.createElement("span"); vLab.style.background = "#E8590C"; vBox.appendChild(vLab); camEl.appendChild(vBox);
+        let vSeen = false;
+        labTick = (dt) => {
+          if (!vis.visible) return;
+          if (vGoal && time - planAt > 0.25) {
+            planAt = time;
+            if (Math.hypot(vGoal[0] - vx, vGoal[1] - vz) > 0.15) vPath = plan([vx, vz], vGoal).slice(1); else vPath = [];
+          }
+          let moving = false;
+          if (vPath.length) {
+            const [tx, tz] = vPath[0], dx = tx - vx, dz = tz - vz, d = Math.hypot(dx, dz), mv = Math.min(d, 1.3 * dt);
+            if (d > 1e-4) { vx += dx / d * mv; vz += dz / d * mv; vh += wrap(Math.atan2(dz, dx) - vh) * Math.min(1, dt * 10); moving = true; }
+            if (d - mv < 0.02) vPath.shift();
+          }
+          walkT += moving ? dt * 9 : 0;
+          vis.position.set(vx, moving ? Math.abs(Math.sin(walkT)) * 0.03 : 0, vz);
+          vis.rotation.y = -vh; vis.rotation.z = moving ? Math.sin(walkT) * 0.04 : 0;
+          vSeen = perceiving && inView(vx, vz) && !orbiting();
+          if (vSeen && !loggedRooms.has(vRoom)) { loggedRooms.add(vRoom); addLog("visitor", "obj", { x: vx, z: vz }, 0.3); }
+          // 로봇이 가만히 있을 때 방문자가 같은 방에서 움직이면 그쪽으로 고개를 돌림. 멈추면 다시 원래 보던 곳으로
+          const idle = introDone && !state.path.length && state.face == null && state.spin <= 0 && state.wait <= 0;
+          const near = roomAt(state.x, state.z) === roomAt(vx, vz) && Math.hypot(vx - state.x, vz - state.z) > 0.4;
+          if (!idle) { baseH = null; return; }
+          if (near && time - vActive < 2.2) {
+            if (baseH === null) { baseH = state.h; baseFocus = state.focus; state.focus = 0; }
+            state.h = wrap(state.h + wrap(Math.atan2(vz - state.z, vx - state.x) - state.h) * Math.min(1, dt * 2.5));
+          } else if (baseH !== null) {
+            const d = wrap(baseH - state.h);
+            state.h = wrap(state.h + d * Math.min(1, dt * 2));
+            if (Math.abs(d) < 0.01) { state.h = baseH; state.focus = baseFocus; baseH = null; }
+          }
+        };
+        const vb = new THREE.Box3();
+        labDraw = () => {
+          if (!vSeen) { vBox.style.display = "none"; return; }
+          vb.set(new THREE.Vector3(vx - 0.2, 0, vz - 0.2), new THREE.Vector3(vx + 0.2, 1.47, vz + 0.2));
+          let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+          for (let k = 0; k < 8; k++) {
+            corner.set(k & 1 ? vb.max.x : vb.min.x, k & 2 ? vb.max.y : vb.min.y, k & 4 ? vb.max.z : vb.min.z).project(eye);
+            const px = (corner.x + 1) / 2 * camRect.w, py = (1 - corner.y) / 2 * camRect.h;
+            x1 = Math.min(x1, px); x2 = Math.max(x2, px); y1 = Math.min(y1, py); y2 = Math.max(y2, py);
+          }
+          x1 = Math.max(1, x1); y1 = Math.max(1, y1); x2 = Math.min(camRect.w - 1, x2); y2 = Math.min(camRect.h - 1, y2);
+          if (x2 - x1 < 6 || y2 - y1 < 6) { vBox.style.display = "none"; return; }
+          Object.assign(vBox.style, { display: "block", left: x1 + "px", top: y1 + "px", width: (x2 - x1) + "px", height: (y2 - y1) + "px" });
+          vLab.textContent = "visitor (you) 0.97";
+          vLab.style.top = y1 < 14 ? "0" : "auto"; vLab.style.bottom = y1 < 14 ? "auto" : "100%";
+        };
+      }
+
+      if (labOn(3)) {
+        const SIZE = { about: [-4, -1.25, 4, 5.5], papers: [0, -1.25, 4, 5.5], contact: [4, -1.25, 4, 5.5] };
+        const boards = {};
+        function pageTexture(sec) {
+          const PX = 220, [, , w, d] = SIZE[sec.dataset.section], cw = Math.round(w * PX), ch = Math.round(d * PX);
+          const cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
+          const g = cv.getContext("2d"), fam = getComputedStyle(document.body).fontFamily, M = 70;
+          g.fillStyle = "rgba(28,26,23,0.9)"; g.textBaseline = "top";
+          let y = M;
+          const wrapText = (t, size, weight, gap) => {
+            g.font = `${weight} ${size}px ${fam}`;
+            let line = "";
+            for (const word of t.replace(/\s+/g, " ").trim().split(" ")) {
+              const test = line ? line + " " + word : word;
+              if (g.measureText(test).width > cw - M * 2 && line) { g.fillText(line, M, y); y += size * 1.35; line = word; } else line = test;
+            }
+            if (line) { g.fillText(line, M, y); y += size * 1.35; }
+            y += gap;
+          };
+          for (const el of sec.querySelectorAll("h2, h3, p, .edu li, .interests li, .contact-list li, .pub-title, .authors")) {
+            if (y > ch - M) break;
+            const t = el.innerText.replace(/\n/g, " · ");
+            if (el.matches("h2")) wrapText(t, 64, 700, 18);
+            else if (el.matches("h3, .pub-title")) wrapText(t, 34, 700, 8);
+            else if (el.matches("li")) wrapText("•  " + t, 24, 400, 6);
+            else wrapText(t, 24, 400, 14);
+          }
+          const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+          return tex;
+        }
+        function board(id) {
+          if (boards[id]) return boards[id];
+          const sec = document.querySelector(`.section[data-section="${id}"]`), [cx, cz, w, d] = SIZE[id];
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.3, d - 0.3), new THREE.MeshBasicMaterial({ map: pageTexture(sec), transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+          m.rotation.x = -Math.PI / 2; m.position.set(cx, 0.045, cz); m.renderOrder = 1;
+          scene.add(m); boards[id] = m; return m;
+        }
+        let ready = false;
+        (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { ready = true; });
+        const prev = labTick;
+        labTick = (dt) => {
+          prev(dt);
+          if (!ready) return;
+          const cur = curRoom();
+          board(cur);
+          for (const id in boards) {
+            const m = boards[id].material, want = id === cur ? 0.62 : 0;
+            m.opacity += (want - m.opacity) * Math.min(1, dt * 2.5);
+          }
+        };
+      }
+
+      if (labOn(2)) {
+        const st = document.createElement("style");
+        st.textContent = `
+          .eye-btn { position: fixed; left: 1rem; bottom: 1rem; z-index: 60; font: inherit; font-size: 0.8125rem; padding: 0.4rem 0.75rem; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+          .eye-btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+          .robot-eye .site, .robot-eye .content, .robot-eye footer { filter: grayscale(1) contrast(1.06); }
+          .eye-fx { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 40; }
+          .eye-boxes { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 41; }
+          .eye-boxes .bb { display: block; opacity: 0; transition: opacity .25s; }
+          .eye-boxes .bb.on { opacity: 1; }
+          .eye-hud { position: fixed; right: 1rem; bottom: 1rem; z-index: 60; font-size: 0.75rem; color: var(--signal); background: var(--bg); border: 1px solid var(--signal); padding: 0.25rem 0.5rem; font-variant-numeric: tabular-nums; display: none; }
+          .robot-eye .eye-hud { display: block; }`;
+        document.head.appendChild(st);
+        const btn = document.createElement("button"); btn.className = "eye-btn"; btn.type = "button"; btn.setAttribute("aria-pressed", "false");
+        btn.textContent = "See this page as the robot (V)"; document.body.appendChild(btn);
+        const hud = document.createElement("div"); hud.className = "eye-hud"; document.body.appendChild(hud);
+        const layer = document.createElement("div"); layer.className = "eye-boxes"; document.body.appendChild(layer);
+        const CLS = [
+          ["person", "#E03131", ".site h1, #about .photo"],
+          ["heading", "#7048E8", ".section:not([hidden]) h2, .section:not([hidden]) h3, .section:not([hidden]) .pub-title"],
+          ["text", "#2D4BF0", ".site .role, .section:not([hidden]) p, .section:not([hidden]) .edu li > div, .section:not([hidden]) .interests li, .section:not([hidden]) .contact-list li"],
+          ["figure", "#2B8A3E", ".section:not([hidden]) figure.teaser"],
+          ["button", "#D9480F", ".site .menu .btn, .section:not([hidden]) .pbtn"]
+        ];
+        const hash = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
+        let dets = [];
+        function buildBoxes() {
+          layer.innerHTML = ""; dets = [];
+          for (const [cls, col, sel] of CLS) for (const el of document.querySelectorAll(sel)) {
+            const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
+            const d = document.createElement("div"); d.className = "bb"; d.style.borderColor = col;
+            const s = document.createElement("span"); s.style.background = col;
+            s.textContent = `${cls} ${(0.8 + (hash(el.textContent + cls) % 190) / 1000).toFixed(2)}`;
+            d.appendChild(s);
+            Object.assign(d.style, { left: (r.left + scrollX - 3) + "px", top: (r.top + scrollY - 2) + "px", width: (r.width + 6) + "px", height: (r.height + 4) + "px" });
+            if (r.top < 16) { s.style.bottom = "auto"; s.style.top = "0"; }
+            layer.appendChild(d); dets.push({ d, y: r.top + scrollY });
+          }
+        }
+        let fx = null, mat = null, scene2, cam2, on = false, t0 = 0, raf = 0;
+        function setupFx() {
+          try { fx = new THREE.WebGLRenderer({ alpha: true, antialias: false }); } catch (e) { return; }
+          fx.setPixelRatio(1); fx.domElement.className = "eye-fx"; document.body.appendChild(fx.domElement);
+          scene2 = new THREE.Scene(); cam2 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+          mat = new THREE.ShaderMaterial({
+            transparent: true, depthTest: false,
+            uniforms: { uT: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uScan: { value: 0 }, uMouse: { value: new THREE.Vector2(-9, -9) } },
+            vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+            fragmentShader: `
+              varying vec2 vUv; uniform float uT, uScan; uniform vec2 uRes, uMouse;
+              float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+              void main() {
+                vec2 px = vUv * uRes; float y = 1.0 - vUv.y;
+                float grain = h(floor(px / 2.0) + floor(uT * 24.0)) - 0.5;            // 센서 노이즈
+                float rows = 0.5 + 0.5 * sin(px.y * 3.14159 / 2.0);                      // 가로 줄무늬
+                float band = exp(-pow((y - uScan) * 22.0, 2.0));                          // 훑는 스캔선
+                vec2 c = vUv - 0.5; float vig = smoothstep(0.35, 0.85, length(c * vec2(uRes.x / uRes.y, 1.0)));
+                float ring = abs(length(px - uMouse) - 26.0); float ret = smoothstep(1.5, 0.0, ring);   // 마우스 조준점
+                vec3 col = vec3(0.176, 0.294, 0.941);
+                float a = 0.035 * abs(grain) * 2.0 + 0.025 * rows + 0.22 * band + 0.16 * vig + 0.7 * ret;
+                gl_FragColor = vec4(mix(vec3(0.1), col, clamp(band + ret + 0.3, 0.0, 1.0)), clamp(a, 0.0, 0.85));
+              }`
+          });
+          scene2.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+          addEventListener("pointermove", (e) => { mat.uniforms.uMouse.value.set(e.clientX, innerHeight - e.clientY); });
+        }
+        function loop(now) {
+          raf = 0; if (!on) return;
+          const t = (now - t0) / 1000;
+          if (fx) {
+            fx.setSize(innerWidth, innerHeight, false);
+            mat.uniforms.uRes.value.set(innerWidth, innerHeight); mat.uniforms.uT.value = t;
+            const scan = t < 1.6 ? t / 1.6 * 1.1 - 0.05 : ((t - 1.6) % 5) / 5 * 1.3 - 0.15;
+            mat.uniforms.uScan.value = scan;
+            fx.render(scene2, cam2);
+          }
+          const lineY = scrollY + Math.min(1.1, t / 1.6 * 1.1) * innerHeight;
+          let n = 0;
+          for (const k of dets) { if (k.y < lineY || t > 1.6) k.d.classList.add("on"); if (k.d.classList.contains("on")) n++; }
+          hud.textContent = `ROBOT VIEW · RGB only · ${n} detections`;
+          raf = requestAnimationFrame(loop);
+        }
+        function toggle(v) {
+          on = v ?? !on;
+          btn.setAttribute("aria-pressed", on);
+          btn.textContent = on ? "Back to normal (V)" : "See this page as the robot (V)";
+          document.documentElement.classList.toggle("robot-eye", on);
+          if (on) { if (!fx) setupFx(); if (fx) fx.domElement.style.display = ""; buildBoxes(); t0 = performance.now(); if (!raf) raf = requestAnimationFrame(loop); }
+          else { layer.innerHTML = ""; dets = []; if (fx) fx.domElement.style.display = "none"; }
+        }
+        btn.addEventListener("click", () => toggle());
+        addEventListener("keydown", (e) => { if ((e.key === "v" || e.key === "V") && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) toggle(); });
+        addEventListener("resize", () => { if (on) buildBoxes(); });
+        const _show = window.showSection;
+        window.showSection = (id, f) => { _show(id, f); if (on) { buildBoxes(); t0 = performance.now(); } };
+        if (new URLSearchParams(location.search).get("eye") === "1") toggle(true);
+      }
+
       rebuildGraph();
       setupGraph();
 
@@ -1937,6 +2170,7 @@
         if (!onScreen || document.hidden) { running = false; return; }
         const dt = Math.min((now - last) / 1000, 0.05); last = now; time += dt;
         step(dt);
+        labTick(dt);
 
         idPass(false);
         for (const o of objects) {
@@ -1996,7 +2230,7 @@
           renderer.setScissor(camRect.x, y, camRect.w, camRect.h);
           renderer.setClearColor("#F4F0E8");
           if (orbiting()) { placeOrbit(); renderer.render(scene, orbitCam); bbs.forEach((el) => el.style.display = "none"); }
-          else { renderer.render(scene, eye); drawBoxes(); }
+          else { renderer.render(scene, eye); drawBoxes(); labDraw(); }
           camTag.style.opacity = orbiting() && time < ORBIT - FLY * 0.5 ? 1 : 0;
         }
 
