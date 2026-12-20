@@ -1925,67 +1925,6 @@
         window.__afterIntro = () => finishIntro();
       };
       window.robotGo = (id) => { if (!introDone) finishIntro(id); else window.goTo(id); };
-      /* =========================================================
-         14. 실험 (미리보기 주소 ?lab 에서만 켜짐)
-             3) 바닥 투사: 지금 열린 섹션의 글이 그 방 바닥에 비침
-         ========================================================= */
-      const LAB = new URLSearchParams(location.search).get("lab");
-      const labOn = (k) => LAB !== null && (LAB === "" || LAB.split(",").includes(String(k)));
-      let labTick = () => {}, labDraw = () => {};
-      const curRoom = () => { const s = document.querySelector(".section:not([hidden])"); return s ? s.dataset.section : "about"; };
-
-      if (labOn(3)) {
-        const SIZE = { about: [-4, -1.25, 4, 5.5], papers: [0, -1.25, 4, 5.5], contact: [4, -1.25, 4, 5.5] };
-        const boards = {};
-        function pageTexture(sec) {
-          const PX = 220, [, , w, d] = SIZE[sec.dataset.section], cw = Math.round(w * PX), ch = Math.round(d * PX);
-          const cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
-          const g = cv.getContext("2d"), fam = getComputedStyle(document.body).fontFamily, M = 70;
-          g.fillStyle = "rgba(28,26,23,0.9)"; g.textBaseline = "top";
-          let y = M;
-          const wrapText = (t, size, weight, gap) => {
-            g.font = `${weight} ${size}px ${fam}`;
-            let line = "";
-            for (const word of t.replace(/\s+/g, " ").trim().split(" ")) {
-              const test = line ? line + " " + word : word;
-              if (g.measureText(test).width > cw - M * 2 && line) { g.fillText(line, M, y); y += size * 1.35; line = word; } else line = test;
-            }
-            if (line) { g.fillText(line, M, y); y += size * 1.35; }
-            y += gap;
-          };
-          for (const el of sec.querySelectorAll("h2, h3, p, .edu li, .interests li, .contact-list li, .pub-title, .authors")) {
-            if (y > ch - M) break;
-            const t = el.innerText.replace(/\n/g, " · ");
-            if (el.matches("h2")) wrapText(t, 64, 700, 18);
-            else if (el.matches("h3, .pub-title")) wrapText(t, 34, 700, 8);
-            else if (el.matches("li")) wrapText("•  " + t, 24, 400, 6);
-            else wrapText(t, 24, 400, 14);
-          }
-          const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-          return tex;
-        }
-        function board(id) {
-          if (boards[id]) return boards[id];
-          const sec = document.querySelector(`.section[data-section="${id}"]`), [cx, cz, w, d] = SIZE[id];
-          const m = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.3, d - 0.3), new THREE.MeshBasicMaterial({ map: pageTexture(sec), transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-          m.rotation.x = -Math.PI / 2; m.position.set(cx, 0.045, cz); m.renderOrder = 1;
-          scene.add(m); boards[id] = m; return m;
-        }
-        let ready = false;
-        (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { ready = true; });
-        const prev = labTick;
-        labTick = (dt) => {
-          prev(dt);
-          if (!ready) return;
-          const cur = curRoom();
-          board(cur);
-          for (const id in boards) {
-            const m = boards[id].material, want = id === cur ? 0.62 : 0;
-            m.opacity += (want - m.opacity) * Math.min(1, dt * 2.5);
-          }
-        };
-      }
-
       rebuildGraph();
       setupGraph();
 
@@ -1998,7 +1937,6 @@
         if (!onScreen || document.hidden) { running = false; return; }
         const dt = Math.min((now - last) / 1000, 0.05); last = now; time += dt;
         step(dt);
-        labTick(dt);
 
         idPass(false);
         for (const o of objects) {
@@ -2058,7 +1996,7 @@
           renderer.setScissor(camRect.x, y, camRect.w, camRect.h);
           renderer.setClearColor("#F4F0E8");
           if (orbiting()) { placeOrbit(); renderer.render(scene, orbitCam); bbs.forEach((el) => el.style.display = "none"); }
-          else { renderer.render(scene, eye); drawBoxes(); labDraw(); }
+          else { renderer.render(scene, eye); drawBoxes(); }
           camTag.style.opacity = orbiting() && time < ORBIT - FLY * 0.5 ? 1 : 0;
         }
 
