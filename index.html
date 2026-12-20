@@ -109,6 +109,7 @@
     .status { position: absolute; left: 0.9rem; top: 0.7rem; margin: 0; font-size: 0.8125rem; color: var(--muted); pointer-events: none; }
     .pip { padding: 0.9rem 1rem 1rem; border-left: 1px solid var(--rule); }
     .cam { position: relative; width: 100%; aspect-ratio: 4 / 3; outline: 1px solid var(--ink); overflow: hidden; }
+    .camtag { position: absolute; left: 6px; top: 6px; display: none; background: rgba(29,31,28,0.75); color: #fff; font-size: 0.6875rem; line-height: 1.3; padding: 0.1rem 0.35rem; border-radius: 3px; pointer-events: none; white-space: nowrap; }
     .bb { position: absolute; border: 1.5px solid var(--signal); display: none; }
     .bb span { position: absolute; left: -1.5px; bottom: 100%; background: var(--signal); color: #fff; font-size: 0.6875rem; line-height: 1.3; padding: 0 0.3rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .node { position: absolute; z-index: 1; left: 0; top: 0; display: none; pointer-events: none; white-space: nowrap; font-size: 0.75rem; font-weight: 600; padding: 0.05rem 0.4rem; background: rgba(22, 24, 22, 0.85); color: #fff; will-change: transform; }
@@ -207,6 +208,7 @@
       .head2 b span, .pip .head2 span, .head2 button.reset, .gsub, .graph-body > div { display: none; }
       .cam { aspect-ratio: 10 / 7; }
       .bb span { font-size: 0.5rem; padding: 0 0.15rem; }
+      .camtag { font-size: 0.5rem; left: 3px; top: 3px; padding: 0 0.2rem; }
       .graph { border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
       .graph-body { grid-template-columns: 1fr; gap: 0; }
       .content { min-height: 0 !important; }
@@ -891,13 +893,14 @@
         const el = joint(0, -ARM, 0, sh);
         mesh(B(0.04, 0.12, 0.04), darkMat, 0, -0.06, 0, el);
         sh.rotation.x = sz * 0.08;
-        arms.push({ sh, el });
+        arms.push({ sh, el, sz });
       }
       robot.traverse((m) => { if (m.isMesh) m.castShadow = true; });
       toOverlay(robot);
+      robot.traverse((c) => c.layers.enable(3));                    // 3인칭 소개 화면에서만 쓰는 층
       scene.add(robot);
       // 걸음새: 이동 거리와 제자리 회전에 맞춰 위상을 돌리고, 관절 각도를 계산
-      const gait = { p: 0, w: 0, bob: 0 };
+      const gait = { p: 0, w: 0, bob: 0, wave: 0, t: 0 };
       function pose() {
         const p = gait.p, w = gait.w, sp = Math.sin(p), cp = Math.cos(p);
         legs.forEach((L, i) => {
@@ -910,6 +913,15 @@
           const s = i ? 1 : -1;
           A.sh.rotation.z = w * 0.4 * s * sp;
           A.el.rotation.z = 0.25 + w * 0.2;
+          A.sh.rotation.x = A.sz * 0.08;
+          A.el.rotation.x = 0;
+          if (i === 1 && gait.wave > 0) {                               // 처음 소개할 때 오른팔로 손 흔들기
+            const k = gait.wave;
+            A.sh.rotation.x = A.sz * (0.08 - 2.6 * k);
+            A.sh.rotation.z = 0;
+            A.el.rotation.z = 0;
+            A.el.rotation.x = -A.sz * k * (0.5 + 0.45 * Math.sin(gait.t * 9));
+          }
         });
         gait.bob = w * 0.014 * (Math.abs(cp) - 0.6);
         body.position.y = gait.bob - w * 0.01;
@@ -922,6 +934,23 @@
 
       const eye = new THREE.PerspectiveCamera(62, 1.6, 0.05, 30);   // 로봇 카메라
       eye.layers.enable(2);
+      // 시작할 때 로봇 카메라 칸에서 로봇을 3인칭으로 한 바퀴 돌며 보여 줌
+      const orbitCam = new THREE.PerspectiveCamera(50, 1.6, 0.05, 30);
+      orbitCam.layers.mask = eye.layers.mask; orbitCam.layers.enable(3);
+      const ORBIT = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 5;    // 초
+      const orbiting = () => !introDone && time < ORBIT;
+      let orbitR = 0;
+      function placeOrbit() {
+        const u = Math.min(1, time / ORBIT), e = u * u * (3 - 2 * u);
+        const a = state.h + Math.PI * 0.15 + e * Math.PI * 2;
+        const want = Math.min(1.9 - 0.4 * e, wallHit(Math.cos(a), Math.sin(a)) - 0.2);   // 벽 밖으로 나가지 않게
+        orbitR = orbitR ? orbitR + (want - orbitR) * 0.15 : want;
+        const r = Math.max(0.6, orbitR);
+        orbitCam.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * Math.atan(0.7 / r)), 55, 95);   // 가까우면 넓게 봐서 몸 전체가 들어오게
+        orbitCam.aspect = eye.aspect; orbitCam.updateProjectionMatrix();
+        orbitCam.position.set(state.x + Math.cos(a) * r, 0.9 - 0.2 * Math.sin(e * Math.PI), state.z + Math.sin(a) * r);
+        orbitCam.lookAt(state.x, 0.55, state.z);
+      }
       let FOV_H = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(31)) * 1.6);
       const RANGE = 5.2;
 
@@ -1209,6 +1238,8 @@
         if (gait.w < 0.02 && target === 0) {                            // 멈추면 다리를 모으며 선 자세로
           gait.p += (Math.round(gait.p / Math.PI) * Math.PI - gait.p) * Math.min(1, dt * 8);
         }
+        gait.t += dt;
+        gait.wave += ((orbiting() && time > 1.2 && time < ORBIT - 0.6 ? 1 : 0) - gait.wave) * Math.min(1, dt * 5);
         pose();
       }
       function stepMove(dt) {
@@ -1335,6 +1366,7 @@
         const s = document.createElement("span"); s.style.background = o.color; d.appendChild(s);
         camEl.appendChild(d); return d;
       });
+      const camTag = document.createElement("div"); camTag.className = "camtag"; camTag.textContent = "3rd-person view"; camEl.appendChild(camTag);
       const corner = new THREE.Vector3();
       // 책장 앞에 붙어 화각을 바꿨을 때는 책장 박스를 숨기고 그 안의 물체(1st paper)만 보여 줌
       const closeUp = (o) => state.focus > 0 && o.id === "shelf1";
@@ -1564,9 +1596,9 @@
       const roomOfHash = () => { const h = location.hash.slice(1); return ROOMS[h] && h !== "hall" ? h : "about"; };
 
 
-      // 시작 순서: 빈 기억으로 2초 정지 → 제자리 한 바퀴 → About까지 천천히 이동
+      // 시작 순서: 로봇 카메라 칸에서 3인칭으로 로봇을 한 바퀴 보여 줌(손 흔들기) → 제자리 한 바퀴 → About까지 천천히 이동
       try { localStorage.removeItem(STORE); } catch (e) {}
-      say("Starting up…");
+      say("Hi! Starting up…");
       let introDone = false, introTimer = 0;
       function finishIntro(id) {
         if (introDone) return;
@@ -1581,7 +1613,7 @@
         say("Looking around…");
         state.spin = Math.PI * 2;
         window.__afterIntro = () => finishIntro();
-      }, reduce ? 0 : 2000);
+      }, reduce ? 0 : ORBIT * 1000);
       window.robotGo = (id) => { if (!introDone) finishIntro(id); else window.goTo(id); };
       rebuildGraph();
       setupGraph();
@@ -1653,8 +1685,9 @@
           renderer.setViewport(camRect.x, y, camRect.w, camRect.h);
           renderer.setScissor(camRect.x, y, camRect.w, camRect.h);
           renderer.setClearColor("#F6F6F3");
-          renderer.render(scene, eye);
-          drawBoxes();
+          if (orbiting()) { placeOrbit(); renderer.render(scene, orbitCam); bbs.forEach((el) => el.style.display = "none"); }
+          else { renderer.render(scene, eye); drawBoxes(); }
+          camTag.style.display = orbiting() ? "block" : "none";
         }
 
         if (memDirty && now - saveAt > 1500) { save(); saveAt = now; memDirty = false; }
