@@ -645,7 +645,7 @@
         ["shoes", "contact", "cabinet", 0.87, 5.7, 0.4, -H, (g) => make.cabinet(g, 1.0, 0.9, 0.45)],
         ["bench1", "contact", "bench", 0.90, 3.4, -3.65, 0, (g) => make.bench(g, 1.3, 0.4, true)],
         ["mail", "contact", "mail", 0.79, 2.55, -1.0, 0, (g) => make.sideTable(g)],
-        ["mirror", "contact", "mirror", 0.83, 2.1, -2.6, H, (g) => make.mirror(g)],
+        ["mirror", "contact", "mirror", 0.83, 2.45, -2.6, H, (g) => make.mirror(g)],
         ["shoerack", "contact", "shoe rack", 0.85, 2.24, 0.75, H, (g) => make.shoeRack(g)],
         ["plant3", "contact", "plant", 0.88, 5.55, 1.15, 0, (g) => make.plant(g, 0.9)],
         ["mat", "contact", "doormat", 0.74, 5.45, -1.5, 0, (g) => make.rug(g, 0.7, 1.0), true],
@@ -894,9 +894,14 @@
       /* =========================================================
          6. 시야 판정: 카메라 화각 안 + 벽에 안 가림
          ========================================================= */
+      // 벽 두께와 문틀을 고려해서, 시선 판정용 벽은 양 끝을 15cm씩 늘림 (문틀을 스치는 시선은 막힘)
+      const sightWalls = walls.map((w) => {
+        const L = Math.hypot(w.x2 - w.x1, w.z2 - w.z1), ux = (w.x2 - w.x1) / L, uz = (w.z2 - w.z1) / L, e = 0.15;
+        return { x1: w.x1 - ux * e, z1: w.z1 - uz * e, x2: w.x2 + ux * e, z2: w.z2 + uz * e };
+      });
       function blockedByWall(ax, az, bx, bz) {
         const dx = bx - ax, dz = bz - az;
-        for (const w of walls) {
+        for (const w of sightWalls) {
           const ex = w.x2 - w.x1, ez = w.z2 - w.z1, den = dx * ez - dz * ex;
           if (Math.abs(den) < 1e-9) continue;
           const fx = w.x1 - ax, fz = w.z1 - az;
@@ -926,13 +931,50 @@
         pv.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse);
         frustum.setFromProjectionMatrix(pv);
       }
-      function visible(o) {
-        updateEye();
-        if (!frustum.intersectsBox(o.box)) return false;
-        const b = o.box, cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
-        const hx = Math.max(0, (b.max.x - b.min.x) / 2 - 0.12), hz = Math.max(0, (b.max.z - b.min.z) / 2 - 0.12);
-        return inView(cx, cz) || inView(cx - hx, cz - hz) || inView(cx + hx, cz + hz) || inView(cx - hx, cz + hz) || inView(cx + hx, cz - hz);
+      /* 보임 판정 = 로봇 카메라 화면을 실제로 그려 보고, 화면에 일정 픽셀 이상 찍힌 물체만.
+         물체마다 고유 색으로 칠한 장면(벽·바닥은 검정)을 작은 화면에 렌더링해서 픽셀을 셈 */
+      const ID_W = 120, ID_H = 90, MIN_PX = 10;
+      const idRT = new THREE.WebGLRenderTarget(ID_W, ID_H);
+      const idScene = new THREE.Scene(); idScene.background = new THREE.Color(0x000000);
+      const idBlack = new THREE.MeshBasicMaterial({ color: 0x000000 });
+      objects.forEach((o, i) => {
+        const mat = new THREE.MeshBasicMaterial();
+        mat.color.setRGB(((i + 1) & 255) / 255, (((i + 1) >> 8) & 255) / 255, 0, THREE.LinearSRGBColorSpace);
+        o.g.traverse((m) => {
+          if (!m.isMesh) return;
+          const c = new THREE.Mesh(m.geometry, mat);
+          c.matrixAutoUpdate = false; c.matrix.copy(m.matrixWorld);
+          idScene.add(c);
+        });
+      });
+      for (const w of walls) {
+        const L = Math.hypot(w.x2 - w.x1, w.z2 - w.z1);
+        const m = new THREE.Mesh(new THREE.BoxGeometry(L + 0.1, 2.4, 0.1), idBlack);
+        m.position.set((w.x1 + w.x2) / 2, 1.2, (w.z1 + w.z2) / 2);
+        m.rotation.y = -Math.atan2(w.z2 - w.z1, w.x2 - w.x1);
+        idScene.add(m);
       }
+      { const f = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), idBlack); f.rotation.x = -Math.PI / 2; idScene.add(f); }
+      const idBuf = new Uint8Array(ID_W * ID_H * 4), idCount = new Uint16Array(objects.length + 1);
+      let idSeen = new Set(), idKey = "", idAt = -1;
+      function idPass(force) {
+        updateEye();
+        const now = performance.now();
+        if (!force && (poseKey === idKey || now - idAt < 90)) return;
+        idKey = poseKey; idAt = now;
+        const prev = renderer.getRenderTarget();
+        renderer.setRenderTarget(idRT);
+        renderer.render(idScene, eye);
+        renderer.readRenderTargetPixels(idRT, 0, 0, ID_W, ID_H, idBuf);
+        renderer.setRenderTarget(prev);
+        idCount.fill(0);
+        for (let i = 0; i < idBuf.length; i += 4) { const id = idBuf[i] + (idBuf[i + 1] << 8); if (id) idCount[id]++; }
+        idSeen = new Set();
+        objects.forEach((o, i) => {
+          if (idCount[i + 1] >= MIN_PX && Math.hypot(o.x - state.x, o.z - state.z) < RANGE) idSeen.add(o);
+        });
+      }
+      function visible(o) { return idSeen.has(o); }
       function wallHit(dx, dz) {
         let best = RANGE;
         for (const w of walls) {
@@ -968,12 +1010,12 @@
             for (let k = 1; k <= n; k++) {
               state.x = prev[0] + (q[0] - prev[0]) * k / n; state.z = prev[1] + (q[1] - prev[1]) * k / n;
               state.h = Math.atan2(q[1] - prev[1], q[0] - prev[0]);
-              objects.forEach((o) => visible(o) && observe(o, -10));
+              idPass(true); objects.forEach((o) => visible(o) && observe(o, -10));
             }
             prev = q;
           }
           if (state.face != null) state.h = state.face;
-          objects.forEach((o) => visible(o) && observe(o, -10));
+          idPass(true); objects.forEach((o) => visible(o) && observe(o, -10));
           state.path = []; state.face = null; arrive();
         }
       }
@@ -1353,7 +1395,7 @@
       }
       introTimer = setTimeout(() => {
         perceiving = true;
-        if (reduce) { for (let a = 0; a < 24; a++) { state.h = wrap(state.h + Math.PI / 12); objects.forEach((o) => visible(o) && observe(o, -10)); } finishIntro(); return; }
+        if (reduce) { for (let a = 0; a < 24; a++) { state.h = wrap(state.h + Math.PI / 12); idPass(true); objects.forEach((o) => visible(o) && observe(o, -10)); } finishIntro(); return; }
         say("Looking around…");
         state.spin = Math.PI * 2;
         window.__afterIntro = () => finishIntro();
@@ -1372,6 +1414,7 @@
         const dt = Math.min((now - last) / 1000, 0.05); last = now; time += dt;
         step(dt);
 
+        idPass(false);
         for (const o of objects) {
           const v = visible(o);
           if (perceiving && !o.seen && v) observe(o, time);
