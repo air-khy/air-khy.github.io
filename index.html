@@ -94,6 +94,16 @@
     .pub .me { color: var(--ink); font-weight: 600; }
     .pub .meta { margin: 0.3rem 0 0; font-size: 0.9375rem; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
     .pub .venue { font-weight: 600; color: var(--ink); }
+    .pub-card { padding-top: 0; }
+    .teaser { margin: 0 0 0.9rem; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; background: #fff; }
+    .teaser img { display: block; width: 100%; height: auto; transition: transform 0.4s ease; }
+    .teaser:hover img { transform: scale(1.015); }
+    .pub .tldr { margin: 0.55rem 0 0; font-size: 0.9375rem; line-height: 1.55; color: var(--text); }
+    .pbtns { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem; }
+    .pbtn { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.8125rem; font-weight: 600; line-height: 1; padding: 0.45rem 0.7rem; border: 1px solid var(--ink); border-radius: 999px; color: var(--ink); text-decoration: none; background: #fff; transition: background 0.15s, color 0.15s; }
+    a.pbtn:hover { background: var(--ink); color: #fff; }
+    .pbtn.off { border-color: var(--rule); color: #A3A69F; cursor: default; position: relative; }
+    .pbtn.off::after { content: "soon"; font-size: 0.625rem; font-weight: 500; margin-left: 0.15rem; color: #A3A69F; }
     .more { margin-top: 1.25rem; font-size: 0.9375rem; }
     .content .note { margin: 0.75rem 0 0; font-size: 0.875rem; color: var(--muted); }
 
@@ -109,6 +119,7 @@
     .status { position: absolute; left: 0.9rem; top: 0.7rem; margin: 0; font-size: 0.8125rem; color: var(--muted); pointer-events: none; }
     .pip { padding: 0.9rem 1rem 1rem; border-left: 1px solid var(--rule); }
     .cam { position: relative; width: 100%; aspect-ratio: 4 / 3; outline: 1px solid var(--ink); overflow: hidden; }
+    .tip { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity 0.12s; white-space: nowrap; font-size: 0.75rem; font-weight: 600; line-height: 1.3; padding: 0.15rem 0.45rem; background: #fff; color: var(--ink); border: 1.5px solid var(--signal); border-left-width: 5px; border-radius: 3px; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
     .camtag { position: absolute; left: 6px; top: 6px; opacity: 0; background: rgba(29,31,28,0.75); color: #fff; font-size: 0.6875rem; line-height: 1.3; padding: 0.1rem 0.35rem; border-radius: 3px; pointer-events: none; white-space: nowrap; transition: opacity 0.5s; }
     .bb { position: absolute; border: 1.5px solid var(--signal); display: none; }
     .bb span { position: absolute; left: -1.5px; bottom: 100%; background: var(--signal); color: #fff; font-size: 0.6875rem; line-height: 1.3; padding: 0 0.3rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -285,10 +296,19 @@
           <h2>Papers</h2>
           <!-- ✏️ 논문 하나 = <li class="pub"> 하나. 전체 제목, 저자, 링크를 채우세요 -->
           <ul class="pubs">
-            <li class="pub">
+            <li class="pub pub-card">
+              <!-- ✏️ 논문 카드: 그림, 요약, 버튼. 링크가 생기면 <span class="pbtn off">를 <a class="pbtn" href="주소">로 바꾸세요 -->
+              <figure class="teaser"><img src="assets/mushroom-teaser.jpg" alt="MUSHROOM overview: a robot explores multiple rooms, builds a room-by-room spatial map, and answers static and dynamic spatial questions" loading="lazy" width="1200" height="504"></figure>
               <span class="pub-title">MUSHROOM: Benchmarking Long-Term Spatial Reasoning in Multi-Room Environments</span>
               <p class="authors">Daehyun Kim*, <span class="me">Hanyoung Kim*</span>, Hyounghun Kim</p>
               <p class="meta"><span class="venue">ICLR 2027</span></p>
+              <p class="tldr">A benchmark of 230 egocentric videos that move through multiple rooms, testing whether vision-language models can build spatial memory from fragmented views (static reasoning) and update it when objects are relocated (dynamic reasoning).</p>
+              <div class="pbtns">
+                <span class="pbtn off" title="Coming soon">Paper</span>
+                <span class="pbtn off" title="Coming soon">arXiv</span>
+                <span class="pbtn off" title="Coming soon">Code</span>
+                <a class="pbtn" href="https://huggingface.co/datasets/hanyoungkim/MUSHROOM" target="_blank" rel="noopener">Dataset <span aria-hidden="true">↗</span></a>
+              </div>
             </li>
           </ul>
           <p class="note">* Equal contribution</p>
@@ -416,8 +436,8 @@
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
       const scene = new THREE.Scene();
-      scene.add(new THREE.HemisphereLight(0xffffff, 0xcfd1ca, 2.3));
-      const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+      scene.add(new THREE.HemisphereLight(0xFFF6EA, 0xD9CDBB, 2.2));   // 따뜻한 실내광
+      const sun = new THREE.DirectionalLight(0xFFEBCF, 1.75);          // 창으로 들어오는 오후 햇빛
       sun.position.set(-3, 10, 5);
       sun.castShadow = true;
       sun.shadow.mapSize.set(2048, 2048);
@@ -444,12 +464,34 @@
       seg(x0, 1.5, 6, 1.5);
       seg(-2, -4, -2, 1.5); seg(2, -4, 2, 1.5);
 
-      const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), new THREE.MeshLambertMaterial({ color: "#FAFAF8" }));
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), new THREE.MeshLambertMaterial({ color: "#F4EEE4" }));
       floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
       scene.add(floor);
-      const wallMat = new THREE.MeshLambertMaterial({ color: "#BFC2BA", transparent: true, opacity: 0.6, depthWrite: false });
+      // 방마다 바닥 색: 서재·도서관은 나무 바닥, 현관은 돌 타일, 복도는 밝은 원목
+      const floorTex = (base, line, step, tile) => {
+        const cv = document.createElement("canvas"); cv.width = cv.height = 256;
+        const cx = cv.getContext("2d"); cx.fillStyle = base; cx.fillRect(0, 0, 256, 256);
+        cx.strokeStyle = line; cx.lineWidth = 2;
+        for (let y = 0; y <= 256; y += step) { cx.beginPath(); cx.moveTo(0, y); cx.lineTo(256, y); cx.stroke(); }
+        if (tile) for (let x = 0; x <= 256; x += step) { cx.beginPath(); cx.moveTo(x, 0); cx.lineTo(x, 256); cx.stroke(); }
+        else for (let y = 0; y < 256; y += step) { const o = (y / step % 2) * 80 + 40; for (let x = o; x < 256; x += 160) { cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x, y + step); cx.stroke(); } }
+        const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+      };
+      for (const [x1, z1, x2, z2, base, line, step, tile] of [
+        [-6, -4, -2, 1.5, "#EDE0CB", "#E0CFB4", 32, false],   // About
+        [-2, -4, 2, 1.5, "#EADBC2", "#DCC8A8", 32, false],     // Papers
+        [2, -4, 6, 1.5, "#E6E2DA", "#D3CDC2", 64, true],       // Contact
+        [-6, 1.5, 6, 4, "#F2EADD", "#E6DACA", 32, false]       // Hall
+      ]) {
+        const w = x2 - x1, d = z2 - z1, tex = floorTex(base, line, step, tile);
+        tex.repeat.set(w / 2, d / 2);
+        const f = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ map: tex }));
+        f.rotation.x = -Math.PI / 2; f.position.set((x1 + x2) / 2, 0.002, (z1 + z2) / 2); f.receiveShadow = true;
+        scene.add(f);
+      }
+      const wallMat = new THREE.MeshLambertMaterial({ color: "#D8CDBB", transparent: true, opacity: 0.62, depthWrite: false });
       const EYE_ONLY = 2;
-      const tallWallMat = new THREE.MeshLambertMaterial({ color: "#E4E5E0" });
+      const tallWallMat = new THREE.MeshLambertMaterial({ color: "#EFE7DA" });
       for (const w of walls) {
         const L = Math.hypot(w.x2 - w.x1, w.z2 - w.z1);
         const m = new THREE.Mesh(new THREE.BoxGeometry(L + 0.1, 1.9, 0.1), wallMat);
@@ -693,6 +735,31 @@
           part(g, B(0.2, 0.025, 0.27), WHITE, 0.25, 0.762, -0.08, 0.1, 0, 0.05);
         }
       };
+
+      // 창문과 바닥에 떨어지는 햇빛, 스탠드 조명
+      const glassMat = new THREE.MeshBasicMaterial({ color: "#CFE3F2" });
+      const frameMat = new THREE.MeshLambertMaterial({ color: "#F7F3EC" });
+      const sunMat = new THREE.MeshBasicMaterial({ color: "#FFE2A8", transparent: true, opacity: 0.32, depthWrite: false });
+      function windowAt(x, z, facing, w = 1.2) {                     // facing: 방 안쪽 방향(+1이면 +z)
+        const g = new THREE.Group(); g.position.set(x, 0, z);
+        const fz = facing * 0.056;
+        const add = (geo, mat, px, py, pz) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); g.add(m); return m; };
+        add(new THREE.BoxGeometry(w + 0.1, 0.8, 0.02), frameMat, 0, 1.3, fz);
+        add(new THREE.BoxGeometry(w - 0.04, 0.7, 0.01), glassMat, 0, 1.3, fz + facing * 0.012);
+        add(new THREE.BoxGeometry(0.04, 0.72, 0.02), frameMat, 0, 1.3, fz + facing * 0.02);
+        add(new THREE.BoxGeometry(w + 0.18, 0.04, 0.08), frameMat, 0, 0.9, fz + facing * 0.03);   // 창턱
+        const patch = add(new THREE.PlaneGeometry(w * 1.05, 1.1), sunMat, 0.35, 0.004, facing * 0.75);
+        patch.rotation.x = -Math.PI / 2; patch.rotation.z = -0.25;
+        g.traverse((m) => { if (m.isMesh) m.castShadow = false; });
+        scene.add(g);
+      }
+      windowAt(-3.2, -4, 1, 1.0);     // About 책상 옆
+      windowAt(4.3, -4, 1, 1.1);      // Contact
+      windowAt(-3.0, 4, -1, 1.4);     // Hall
+      windowAt(3.0, 4, -1, 1.4);
+      for (const [x, z] of [[-5.65, -3.6], [0.8, 1.22], [-5.55, 0.3]]) {   // 스탠드와 협탁 위 따뜻한 불빛
+        const l = new THREE.PointLight(0xFFC98A, 1.4, 3.0, 1.6); l.position.set(x, 1.45, z); scene.add(l);
+      }
 
       // [id, 방, 이름(감지 클래스), 신뢰도, x, z, 회전, 만들기, 밟고 지나갈 수 있음]
       const H = Math.PI / 2;
@@ -1353,6 +1420,26 @@
       const viewEl = document.getElementById("view"), camEl = document.getElementById("cam"), cardEl = document.querySelector(".card");
       let W = 1, Hh = 1, camRect = { x: 0, y: 0, w: 0, h: 0 };
       const TILT = THREE.MathUtils.degToRad(36);
+      // 3D 장면의 물체에 마우스를 올리면 이름이 뜸
+      const tip = document.createElement("div"); tip.className = "tip"; cardEl.appendChild(tip);
+      const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+      const pickables = []; objects.forEach((o) => o.meshes.forEach((m) => { m.userData.o = o; pickables.push(m); }));
+      let hoverO = null;
+      viewEl.addEventListener("pointermove", (ev) => {
+        const r = canvas.getBoundingClientRect();
+        ndc.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1);
+        ray.setFromCamera(ndc, camera);
+        const hit = ray.intersectObjects(pickables, false)[0];
+        const o = hit ? hit.object.userData.o : null;
+        hoverO = o;
+        if (!o) { tip.style.opacity = 0; viewEl.style.cursor = ""; return; }
+        const c = cardEl.getBoundingClientRect();
+        tip.textContent = o.seen ? `${o.cls} · ${ROOMS[o.room] ? ROOMS[o.room].name : "Hall"}` : `${o.cls} · not seen yet`;
+        tip.style.borderColor = o.color; tip.style.setProperty("--c", o.color);
+        tip.style.transform = `translate(${ev.clientX - c.left + 12}px, ${ev.clientY - c.top - 30}px)`;
+        tip.style.opacity = 1; viewEl.style.cursor = "help";
+      });
+      viewEl.addEventListener("pointerleave", () => { tip.style.opacity = 0; hoverO = null; viewEl.style.cursor = ""; });
       const rel = (el) => { const r = el.getBoundingClientRect(), v = cardEl.getBoundingClientRect(); return { x: r.left - v.left - cardEl.clientLeft, y: r.top - v.top - cardEl.clientTop, w: r.width, h: r.height }; };
       function layout() {
         W = cardEl.clientWidth; Hh = cardEl.clientHeight;
@@ -1653,7 +1740,7 @@
           const v = visible(o);
           if (perceiving && !o.seen && v) observe(o, time);
           else if (perceiving && o.seen && v && time - o.lastObs > 0.4 && o.n < 60) { o.lastObs = time; refine(o); }
-          o.det.visible = perceiving && v && !o.walkable && !closeUp(o);
+          o.det.visible = (perceiving && v && !o.walkable && !closeUp(o)) || o === hoverO;   // 마우스를 올린 물체도 박스로 표시
         }
         if (graphDirty) syncGraph(true);
         moveGraph(Math.min(1, dt * 3));
