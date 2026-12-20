@@ -813,6 +813,44 @@
             }
             const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
           }
+          // 몸통 털: 공의 축을 머리-꼬리 방향으로 눕혀서, 줄무늬가 등줄기에서 옆구리로 흘러내리게 (실제 노벨이처럼 가늘고 촘촘한 고등어 무늬)
+          // u: 몸 둘레 (0=등, 0.25/0.75=옆구리, 0.5=배), v: 머리(0) → 꼬리(1)
+          function bodyTex() {
+            const W = 1024, H = 512, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
+            let q = 7; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647;
+            const g = x.createLinearGradient(0, 0, W, 0);
+            for (const [u, c] of [[0, "#6E5638"], [0.08, "#8E7048"], [0.18, PAL.base], [0.28, PAL.light], [0.36, PAL.cream], [0.64, PAL.cream], [0.72, PAL.light], [0.82, PAL.base], [0.92, "#8E7048"], [1, "#6E5638"]]) g.addColorStop(u, c);
+            x.fillStyle = g; x.fillRect(0, 0, W, H);
+            x.filter = "blur(6px)";                                          // 따뜻한 주황빛·회색빛 얼룩
+            for (let k = 0; k < 70; k++) { const side = rnd() < 0.5 ? rnd() * 0.3 : 1 - rnd() * 0.3; x.fillStyle = rnd() < 0.5 ? "rgba(196,140,80,0.35)" : "rgba(120,110,95,0.3)"; x.beginPath(); x.ellipse(side * W, rnd() * H, 18 + rnd() * 30, 10 + rnd() * 16, 0, 0, 6.2832); x.fill(); }
+            x.filter = "blur(1.6px)"; x.lineCap = "round";
+            x.strokeStyle = "rgba(58,42,26,0.8)"; x.lineWidth = 14;          // 등줄기 진한 선
+            for (const u0 of [0, W]) { x.beginPath(); x.moveTo(u0, 0); x.lineTo(u0, H); x.stroke(); }
+            for (let k = 0; k < 18; k++) {                                   // 가는 물결 줄무늬: 등에서 옆구리로, 뒤로 살짝 기울며 끊어지기도 함
+              const v0 = (0.08 + k / 18 * 0.88 + (rnd() - 0.5) * 0.02) * H, w0 = 5 + rnd() * 5;
+              for (const dir of [1, -1]) {
+                let u = dir > 0 ? 0 : W, v = v0;
+                const len = (0.24 + rnd() * 0.08) * W;
+                for (let t = 0; t < len; t += 6) {
+                  const nu = u + dir * 6, nv = v + 0.9 + Math.sin(t * 0.03 + k) * 1.6;
+                  if (rnd() > 0.06) {
+                    x.strokeStyle = `rgba(62,46,28,${0.75 * (1 - t / len) + 0.1})`; x.lineWidth = w0 * (1 - 0.6 * t / len);
+                    x.beginPath(); x.moveTo(u, v); x.lineTo(nu, nv); x.stroke();
+                  }
+                  u = nu; v = nv;
+                }
+              }
+            }
+            x.filter = "blur(0.8px)"; x.strokeStyle = "rgba(235,212,170,0.35)"; x.lineWidth = 2;   // 밝은 털결
+            for (let k = 0; k < 160; k++) { const u = (rnd() < 0.5 ? rnd() * 0.33 : 1 - rnd() * 0.33) * W, v = rnd() * H; x.beginPath(); x.moveTo(u, v); x.lineTo(u + (rnd() - 0.5) * 6, v + 7); x.stroke(); }
+            x.filter = "none";
+            const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+          }
+          const tCoat = bodyTex();
+          const coat = (grp, r, px, py, pz, sx, sy, sz) => {                // 축을 눕힌 공(머리-꼬리 방향) + 털 텍스처
+            const geo = new THREE.SphereGeometry(r, 40, 28); geo.rotateZ(-Math.PI / 2);
+            const m = part(grp, geo, fur, px, py, pz); m.scale.set(sx, sy, sz); return mat(m, tCoat);
+          };
           const tBody = furTex("body"), tHead = furTex("head"), tRing = furTex("ring"), tCheek = furTex("cheek");
           const mat = (m, tex) => { m.material.map = tex; m.userData.real = new THREE.Color("#FFFFFF"); return m; };
           const S = (grp, r, c, x, y, z, sx = 1, sy = 1, sz = 1, seg = 20) => { const p = part(grp, new THREE.SphereGeometry(r, seg, Math.round(seg * 0.75)), c, x, y, z); p.scale.set(sx, sy, sz); return p; };
@@ -869,8 +907,8 @@
           }
 
           // ── 식빵 자세로 쉬는 노벨이 ──
-          outl(furS(sleep, 0.15, -0.04, 0.106, 0, 1.45, 0.7, 0.76), 1.02);                    // 길고 날씬한 몸
-          for (const s of [-1, 1]) outl(furS(sleep, 0.07, -0.15, 0.075, s * 0.06, 1.25, 0.95, 0.75), 1.03);   // 뒷다리 허벅지                    // 식빵 몸
+          outl(coat(sleep, 0.15, -0.04, 0.106, 0, 1.45, 0.7, 0.76), 1.02);                    // 길고 날씬한 몸
+          for (const s of [-1, 1]) outl(coat(sleep, 0.07, -0.15, 0.075, s * 0.06, 1.25, 0.95, 0.75), 1.03);   // 뒷다리 허벅지                    // 식빵 몸
           S(sleep, 0.08, white, 0.1, 0.11, 0, 0.75, 1.15, 1.0, 36);                         // 크림색 가슴: 얼굴 턱과 이어짐                      // 하얀 가슴
           for (const s of [-1, 1]) {                                                  // 가슴 아래에서 뻗어 나온 앞다리 + 하얀 발
             outl(S(sleep, 0.03, PAL.base, 0.1, 0.03, s * 0.043, 2.0, 0.95, 0.85, 18), 1.06);
@@ -891,7 +929,7 @@
           }   // 몸에 감은 꼬리
 
           // ── 걷는 노벨이 ──
-          outl(furS(walk, 0.1, -0.01, 0.23, 0, 2.05, 0.9, 0.78), 1.03);                        // 몸 (한 덩어리로 매끈하게)
+          outl(coat(walk, 0.1, -0.01, 0.23, 0, 2.05, 0.9, 0.78), 1.03);                        // 몸 (한 덩어리로 매끈하게)
           S(walk, 0.07, white, 0.15, 0.21, 0, 0.7, 1.05, 0.95);                      // 하얀 가슴
           const wh = head(walk, 0.2, 0.31, 0, false);
           furS(walk, 0.06, 0.14, 0.27, 0, 1.2, 1.1, 0.95).rotation.z = -0.6;          // 목
