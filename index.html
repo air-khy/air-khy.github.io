@@ -876,7 +876,7 @@
               const y0 = -0.03 - k * 0.007;
               pts.push(new THREE.Vector3(0.082, y0, s * 0.035), new THREE.Vector3(0.088, y0 - 0.004 + k * 0.005, s * (0.095 + k * 0.004)));
             }
-            h.scale.setScalar(1.12);                                                           // 머리를 크게 → 아기 고양이 비율
+            h.scale.setScalar(sleepy === "walk" ? 0.95 : 0.98);                                                           // 머리를 크게 → 아기 고양이 비율
             const wh = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: "#FFFFFF", transparent: true, opacity: 0.7 }));
             wh.visible = false;                                                                 // 수염은 그림 속 수염을 씀
             h.add(wh);
@@ -896,12 +896,16 @@
           }
 
           // ── 식빵 자세로 쉬는 노벨이 ──
-          outl(furS(sleep, 0.15, -0.02, 0.115, 0, 1.3, 0.78, 1.05), 1.02);                    // 식빵 몸
-          S(sleep, 0.09, white, 0.1, 0.1, 0, 0.75, 0.95, 1.1);                      // 하얀 가슴
-          for (const s of [-1, 1]) outl(S(sleep, 0.024, white, 0.175, 0.018, s * 0.042, 1.5, 0.7, 1, 14), 1.12);   // 앞발
-          head(sleep, 0.15, 0.225, 0, false);
+          outl(furS(sleep, 0.15, -0.04, 0.106, 0, 1.45, 0.7, 0.76), 1.02);                    // 길고 날씬한 몸
+          for (const s of [-1, 1]) outl(furS(sleep, 0.07, -0.15, 0.075, s * 0.06, 1.25, 0.95, 0.75), 1.03);   // 뒷다리 허벅지                    // 식빵 몸
+          S(sleep, 0.07, white, 0.11, 0.1, 0, 0.7, 1.0, 0.95);                      // 하얀 가슴
+          for (const s of [-1, 1]) {                                                  // 가슴 아래에서 뻗어 나온 앞다리 + 하얀 발
+            outl(furS(sleep, 0.03, 0.1, 0.03, s * 0.043, 2.0, 0.95, 0.85), 1.06);
+            outl(S(sleep, 0.024, white, 0.16, 0.02, s * 0.043, 1.35, 0.8, 1.05, 16), 1.08);
+          }   // 앞발
+          head(sleep, 0.17, 0.205, 0, false);
           {                                                                       // 몸을 감싸고 앞발 옆에서 끝나는 꼬리 (바닥 위에)
-            const cv = new THREE.CatmullRomCurve3([[-0.2, 0.03, 0.02], [-0.25, 0.026, 0.1], [-0.15, 0.022, 0.155], [-0.02, 0.022, 0.165], [0.09, 0.022, 0.135], [0.15, 0.024, 0.09]].map(p => new THREE.Vector3(...p)));
+            const cv = new THREE.CatmullRomCurve3([[-0.24, 0.03, 0.02], [-0.28, 0.026, 0.085], [-0.17, 0.022, 0.13], [-0.03, 0.022, 0.135], [0.08, 0.022, 0.115], [0.15, 0.024, 0.08]].map(p => new THREE.Vector3(...p)));
             const tg = new THREE.TubeGeometry(cv, 48, 0.021, 12, false), pa = tg.attributes.position, n = tg.attributes.normal, uv = tg.attributes.uv;
             for (let i = 0; i < pa.count; i++) {                               // 끝으로 갈수록 가늘게
               const t = uv.getX(i), c = cv.getPointAt(t), k = 1 - 0.35 * t;
@@ -910,11 +914,11 @@
             tg.computeVertexNormals();
             const tl = part(sleep, tg, fur, 0, 0, 0); mat(tl, tRing); outl(tl, 1.0); sleep.children[sleep.children.length - 1].visible = false; tRing.wrapS = tRing.wrapT = THREE.RepeatWrapping; tRing.repeat.set(1, 1);
             tl.material.map = tRing.clone(); tl.material.map.rotation = Math.PI / 2; tl.material.map.repeat.set(1, 1.2); tl.material.map.needsUpdate = true;
-            S(sleep, 0.0155, "#4A3826", 0.15, 0.024, 0.09, 1, 1, 1, 14);       // 진한 꼬리 끝
+            S(sleep, 0.0155, "#4A3826", 0.15, 0.024, 0.08, 1, 1, 1, 14);       // 진한 꼬리 끝
           }   // 몸에 감은 꼬리
 
           // ── 걷는 노벨이 ──
-          outl(furS(walk, 0.1, -0.01, 0.23, 0, 2.0, 0.95, 0.92), 1.03);                        // 몸 (한 덩어리로 매끈하게)
+          outl(furS(walk, 0.1, -0.01, 0.23, 0, 2.05, 0.9, 0.78), 1.03);                        // 몸 (한 덩어리로 매끈하게)
           S(walk, 0.07, white, 0.15, 0.21, 0, 0.7, 1.05, 0.95);                      // 하얀 가슴
           const wh = head(walk, 0.2, 0.31, 0, false);
           furS(walk, 0.06, 0.14, 0.27, 0, 1.2, 1.1, 0.95).rotation.z = -0.6;          // 목
@@ -1046,7 +1050,7 @@
         ["achair2", "about", "armchair", 0.86, -2.7, 0.75, -H, (g) => make.sofa(g, 0.85, 0.8, "#6E7F6A", false)],
         ["plant4", "about", "plant", 0.87, -5.55, 1.1, 0, (g) => make.plant(g, 0.85)],
         ["art1", "about", "painting", 0.91, -5.93, -0.9, H, (g) => make.painting(g, 1.0, 0.62, "sea")],
-        ["cat", "about", "cat", 0.93, -5.0, -0.15, -0.85, (g) => make.cat(g)],   // 소파와 테이블 사이(로봇 길을 막지 않는 자리)
+        ["cat", "about", "cat", 0.93, -4.8, 0.0, -0.85, (g) => make.cat(g)],   // 소파와 테이블 사이(로봇 길을 막지 않는 자리)
         ["vase1", "about", "vase", 0.80, -4.35, -0.85, 0, (g) => { make.vase(g); g.children.forEach((c) => c.position.y += 0.42); }],
 
         // Papers: 도서관
@@ -1489,11 +1493,12 @@
       }
       { const f = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), idBlack); f.rotation.x = -Math.PI / 2; idScene.add(f); }
       const idBuf = new Uint8Array(ID_W * ID_H * 4), idCount = new Uint16Array(objects.length + 1);
+      let catTrack = null, catMoving = false;               // 걷는 노벨이 위치(로봇이 따라봄), 움직이는 중인지
       let idSeen = new Set(), idKey = "", idAt = -1;
       function idPass(force) {
         updateEye();
         const now = performance.now();
-        if (!force && (poseKey === idKey || now - idAt < 90)) return;
+        if (!force && ((poseKey === idKey && !catMoving) || now - idAt < 90)) return;
         idKey = poseKey; idAt = now;
         const prev = renderer.getRenderTarget();
         renderer.setRenderTarget(idRT);
@@ -1645,6 +1650,9 @@
         } else if (state.wait > 0) {                          // 잠깐 보고 나서 내용 열기
           state.wait -= dt;
           if (state.wait <= 0 && state.target) arrive();
+        } else if (catTrack) {                                // 노벨이가 걸어가면 눈으로 따라감(트래킹)
+          const diff = wrap(Math.atan2(catTrack[1] - state.z, catTrack[0] - state.x) - state.h);
+          state.h = wrap(state.h + Math.sign(diff) * Math.min(Math.abs(diff), dt * 1.6 * Math.min(1, Math.abs(diff) * 3)));
         }
         const lt = trail[trail.length - 1];
         const moved = lt ? Math.hypot(state.x - lt[0], state.z - lt[1]) : 1;
@@ -2297,6 +2305,21 @@
         for (const [c, m] of cat.idc) c.matrix.copy(m.matrixWorld);
       }
       setCatPose(false);
+      // 노벨이 몸(반지름 약 0.32m)이 가구나 벽에 닿지 않는 자리인지
+      function catFits(x, z) {
+        const pts = [[x, z]]; for (let k = 0; k < 12; k++) pts.push([x + Math.cos(k * 0.5236) * 0.32, z + Math.sin(k * 0.5236) * 0.32]);
+        return pts.every(([px, pz]) =>
+          !walls.some((w) => distSeg(px, pz, w) < 0.06) &&
+          !objects.some((o) => o !== cat && !o.walkable && px > o.box.min.x - 0.03 && px < o.box.max.x + 0.03 && pz > o.box.min.z - 0.03 && pz < o.box.max.z + 0.03));
+      }
+      if (!catFits(cat.x, cat.z)) {                         // 처음 자리가 소파·테이블과 겹치면 가장 가까운 빈자리로
+        let best = null, bd = 9;
+        for (let dz = -1.2; dz <= 1.2; dz += 0.05) for (let dx = -1.2; dx <= 1.2; dx += 0.05) {
+          const x = cat.x + dx, z = cat.z + dz, d = Math.hypot(dx, dz);
+          if (d < bd && roomAt(x, z) === cat.room && catFits(x, z)) { bd = d; best = [x, z]; }
+        }
+        if (best) { moveCatTo(best[0], best[1]); }
+      }
       function relinkCat() {                              // 고양이와 이어진 엣지를 지우고 새 방과 다시 연결
         for (const k of [...links]) if (k.split("|").includes("cat")) links.delete(k);
         for (let i = gEdges.length - 1; i >= 0; i--) {
@@ -2339,6 +2362,17 @@
         }
         catBlock(true);
       }
+      let catTracking = false, trackFrom = null;
+      function catRelocated(from, pre) {
+        const nb = objects.filter(p => p !== cat && !p.walkable && p.room === cat.room && p.cls !== "rug").map(p => [Math.hypot(p.x - cat.x, p.z - cat.z), p]).sort((a, b) => a[0] - b[0]);
+        const a = nb[0], b = nb.find(q => q[1].cls !== (a && a[1].cls) && q[0] < 2.2);
+        const where = !a ? "" : b && a[0] < 2 ? `between the ${a[1].cls} and the ${b[1].cls} ` : a[0] < 1.2 ? `next to the ${a[1].cls} ` : "";
+        cat.caption = `Nobel, the POSTECH campus cat, ${pre || "now napping "}${where}in ${ROOMS[cat.room].name}`;
+        cat.words = new Set((cat.caption + " " + cat.cls).toLowerCase().split(/[^a-z0-9가-힣]+/).filter(Boolean));
+        relinkCat();
+        addLog(from === cat.room ? `Nobel moved within ${ROOMS[from].name}` : `Nobel moved: ${ROOMS[from].name} → ${ROOMS[cat.room].name}`, "obj", { x: cat.ex, z: cat.ez }, cat.sig);
+        memDirty = true;
+      }
       function catTick(dt) {
         if (!introDone || reduce) return;
         if (!catPath.length && time > catNext) {             // 다른 방의 자리로 산책 시작
@@ -2349,7 +2383,7 @@
             const x = far ? -5.6 + Math.random() * 11.2 : cat.x + (Math.random() - 0.5) * 3;
             const z = far ? -3.6 + Math.random() * 7.2 : cat.z + (Math.random() - 0.5) * 3;
             if (x < -5.7 || x > 5.7 || z < -3.7 || z > 3.7 || !isFree(x, z) || Math.hypot(x - cat.x, z - cat.z) < 1.2) continue;
-            if (Math.hypot(x - state.x, z - state.z) < 0.8 || !offRoute(x, z)) continue;
+            if (Math.hypot(x - state.x, z - state.z) < 0.8 || !offRoute(x, z) || !catFits(x, z)) continue;
             tx = x; tz = z; break;
           }
           catBlock(false);                                    // 일어나면 자던 자리는 다시 지나갈 수 있게
@@ -2357,6 +2391,7 @@
           catFrom = here; catNext = Infinity; catWake = 0; catH = -cat.g.rotation.y;
         }
         const cu = cat.g.userData.cat;
+        catMoving = catPath.length > 0 || (catRest < 1 && catWake >= 1);
         if (catPath.length) {
           if (catWake < 1) {                                  // 일어나서 기지개 켜듯 잠깐 멈췄다가 출발
             catWake += dt / 0.8; setCatPose(true);
@@ -2389,20 +2424,29 @@
           cu.walk.position.y = -0.1 * Math.min(1, catRest);
           if (catRest >= 1) { setCatPose(false); catWake = 0; catV = 0; catBlock(true); }
         }
-        if (!cat.seen || !perceiving) return;
+        if (!cat.seen || !perceiving) { catTrack = null; return; }
+        const see = visible(cat), walking = catPath.length > 0 && catWake >= 1;
+        catTrack = see && walking ? [cat.x, cat.z] : null;          // 로봇이 걸어가는 노벨이를 고개로 따라감
+        if (see && walking) {                                // 보이는 동안 움직임을 계속 추적해서 기억 위치를 갱신
+          if (!catTracking) { catTracking = true; trackFrom = roomAt(cat.ex, cat.ez); }
+          const r0 = roomAt(cat.ex, cat.ez);
+          cat.ex = cat.x; cat.ez = cat.z; cat.sig = 0.1; cat.lastObs = time;
+          nodes.cat.pos.set(cat.ex, objY(cat), cat.ez);
+          if (roomAt(cat.ex, cat.ez) !== r0) relinkCat();
+          setStale(false); catGone = false; memDirty = true;
+          return;
+        }
+        if (catTracking && (!walking || !see)) {             // 멈추거나 시야에서 벗어나면 추적 기록을 한 줄로 남김
+          catTracking = false; catRelocated(trackFrom, see ? "" : "last seen ");
+          return;
+        }
         const off = Math.hypot(cat.ex - cat.x, cat.ez - cat.z);
-        if (visible(cat) && off > 0.8) {                     // 새 자리에서 다시 봄 → 기억을 새 위치로
+        if (see && off > 0.8) {                              // 안 보는 사이 옮긴 걸 새 자리에서 다시 봄 → 기억을 새 위치로
           const from = roomAt(cat.ex, cat.ez), m = measure(cat);
           cat.ex = m.x; cat.ez = m.z; cat.sig = m.s; cat.n = 1;
           nodes.cat.pos.set(cat.ex, objY(cat), cat.ez);
           relinkCat(); setStale(false); catGone = false;
-          const nb = objects.filter(p => p !== cat && !p.walkable && p.room === cat.room && p.cls !== "rug").map(p => [Math.hypot(p.x - cat.x, p.z - cat.z), p]).sort((a, b) => a[0] - b[0]);
-          const a = nb[0], b = nb.find(q => q[1].cls !== (a && a[1].cls) && q[0] < 2.2);
-          const where = !a ? "" : b && a[0] < 2 ? `between the ${a[1].cls} and the ${b[1].cls} ` : a[0] < 1.2 ? `next to the ${a[1].cls} ` : "";
-          cat.caption = `Nobel, the POSTECH campus cat, now napping ${where}in ${ROOMS[cat.room].name}`;
-          cat.words = new Set((cat.caption + " " + cat.cls).toLowerCase().split(/[^a-z0-9가-힣]+/).filter(Boolean));
-          addLog(from === cat.room ? `Nobel moved within ${ROOMS[from].name}` : `Nobel moved: ${ROOMS[from].name} → ${ROOMS[cat.room].name}`, "obj", { x: cat.ex, z: cat.ez }, cat.sig);
-          memDirty = true;
+          catRelocated(from, "");
         } else if (!catGone && off > 0.8 && !visible(cat) && inView(cat.ex, cat.ez) && Math.hypot(cat.ex - state.x, cat.ez - state.z) < 4) {
           catGone = true; setStale(true);                    // 기억한 자리를 봤는데 없음
           addLog("Nobel: not here anymore", "obj", { x: cat.ex, z: cat.ez }, 0);
