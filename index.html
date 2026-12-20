@@ -779,65 +779,37 @@
           const art = part(g, B(w, h, 0.004), "#FFFFFF", 0, 1.4, 0.037); art.material.map = tex; art.castShadow = false;
         },
         cat(g) {                                          // 노벨이(포스텍 고양이): 갈색 고등어 무늬, 하얀 가슴·주둥이·발, 초록 눈
-          const fur = "#9C8058", white = "#F3EEE6", pink = "#E49A9A", dark = "#2A2018";
+          const fur = "#A88A58", white = "#F2E5CD", pink = "#E49A9A", dark = "#2A2018";
           const sleep = new THREE.Group(), walk = new THREE.Group(); g.add(sleep, walk);
           // 털 무늬: 등은 진하고, 옆구리엔 물결 줄무늬, 배는 하얗게 (공 모양: 위=등, 아래=배, 앞=u 0.5)
           const FACE_TEX = new THREE.TextureLoader().load("assets/nobel-face.png"); FACE_TEX.colorSpace = THREE.SRGBColorSpace; FACE_TEX.anisotropy = 8;
+          // 털 무늬: 노벨이 그림과 같은 색과 붓 느낌(부드러운 가장자리의 굵은 줄 + 밝은 결)으로 그림
+          const PAL = { back: "#7E6440", base: "#B39361", light: "#D2B27A", stripe: "rgba(84,64,38,0.78)", cream: "#F0E2C8" };
           function furTex(kind) {
-            const f = kind === "head" ? 2 : 1, W = 512 * f, H = 256 * f, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
-            x.fillStyle = fur; x.fillRect(0, 0, W, H);
-            const gr = x.createLinearGradient(0, 0, 0, H);
-            gr.addColorStop(0, "rgba(84,62,42,0.6)"); gr.addColorStop(0.22, "rgba(84,62,42,0.12)"); gr.addColorStop(0.5, "rgba(0,0,0,0)");
-            x.fillStyle = gr; x.fillRect(0, 0, W, H);
-            x.strokeStyle = "rgba(48,36,26,0.7)"; x.lineCap = "round";
-            if (kind === "body") for (let k = 0; k < 14; k++) {           // 옆구리 줄무늬 (붓으로 그은 듯 부드럽게)
-              const u = (k + Math.random() * 0.4) / 14 * W; x.lineWidth = 5 + Math.random() * 2; x.beginPath();
-              for (let v = 0.06; v < 0.52; v += 0.04) x.lineTo(u + Math.sin(v * 10 + k) * 8, v * H);
-              x.stroke();
-            }
-            if (kind === "ring") for (let k = 0; k < 6; k++) { x.lineWidth = 9; x.beginPath(); x.moveTo(0, (k + 0.5) / 6 * H); x.lineTo(W, (k + 0.5) / 6 * H); x.stroke(); }
-            if (kind === "head" || kind === "cheek") {                       // 이마의 M 무늬와 뺨 줄
-              if (kind === "head") for (const du of [-0.05, -0.033, -0.017, 0, 0.017, 0.033, 0.05]) { x.lineWidth = 3 * f; x.beginPath(); x.moveTo((0.5 + du * 0.8) * W, 0.08 * H); x.quadraticCurveTo((0.5 + du) * W, 0.22 * H, (0.5 + du * 1.1) * W, (0.36 - Math.abs(du) * 1.5) * H); x.stroke(); }
-              for (const su of [0.32, 0.68]) for (const dv of [0.47, 0.54]) { x.lineWidth = 3.5 * f; x.beginPath(); x.moveTo((su - 0.04) * W, dv * H); x.lineTo((su + 0.04) * W, (dv + 0.02) * H); x.stroke(); }
-            }
-            const bg = x.createLinearGradient(0, 0, 0, H);                 // 배와 턱 아래는 하얗게
-            bg.addColorStop(0.62, "rgba(246,241,232,0)"); bg.addColorStop(0.8, "rgba(246,241,232,1)");
-            if (kind !== "ring") { x.fillStyle = bg; x.fillRect(0, 0, W, H); }
-            if (false) {                                                    // (예전: 얼굴을 직접 그림) 이제 그림 속 얼굴을 그대로 입힘 (지브리풍: 단순한 눈, 작은 코, ω 입)
-              const P = (u, v) => [u * W, v * H], cw = "rgba(241,231,212,";
-              // 콧등 흰 줄과 하얀 주둥이
-              x.fillStyle = cw + "1)"; x.beginPath(); x.moveTo(...P(0.5, 0.36)); x.quadraticCurveTo(...P(0.515, 0.5), ...P(0.522, 0.56)); x.lineTo(...P(0.478, 0.56)); x.quadraticCurveTo(...P(0.485, 0.5), ...P(0.5, 0.36)); x.fill();
-              for (const s of [-1, 1]) {
-                const mg = x.createRadialGradient(...P(0.5 + s * 0.026, 0.6), 0, ...P(0.5 + s * 0.026, 0.6), 0.058 * W);
-                mg.addColorStop(0, cw + "1)"); mg.addColorStop(0.7, cw + "1)"); mg.addColorStop(1, cw + "0)");
-                x.fillStyle = mg; x.fillRect(0, 0, W, H);
+            const W = 1024, H = 512, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
+            const rnd = (() => { let q = kind.length * 977 + 13; return () => (q = (q * 16807) % 2147483647) / 2147483647; })();
+            if (kind === "ring") {                                          // 꼬리: 연한 갈색 바탕에 진한 고리
+              x.fillStyle = PAL.base; x.fillRect(0, 0, W, H);
+              x.filter = "blur(3px)"; x.fillStyle = "rgba(84,64,38,0.85)";
+              for (let k = 0; k < 6; k++) x.fillRect(0, (k + 0.3) / 6 * H, W, H / 14);
+              x.filter = "none";
+            } else {
+              const g = x.createLinearGradient(0, 0, 0, H);                 // 등은 진하게 → 옆구리 → 배는 크림색
+              g.addColorStop(0, PAL.back); g.addColorStop(0.2, "#9A7B4E"); g.addColorStop(0.42, PAL.base); g.addColorStop(0.6, PAL.light); g.addColorStop(0.7, PAL.cream); g.addColorStop(1, PAL.cream);
+              x.fillStyle = g; x.fillRect(0, 0, W, H);
+              const n = kind === "body" ? 13 : kind === "head" ? 16 : 6, vEnd = kind === "body" ? 0.6 : 0.5;
+              x.filter = "blur(2.5px)"; x.lineCap = "round";
+              for (let k = 0; k < n; k++) {                                 // 등에서 배 쪽으로 가늘어지는 물결 줄무늬
+                const u0 = (k + rnd() * 0.5) / n * W;
+                for (let v = 0.03; v < vEnd; v += 0.025) {
+                  const taper = 1 - v / vEnd;
+                  x.strokeStyle = PAL.stripe; x.lineWidth = (kind === "head" ? 9 : 16) * (0.45 + taper);
+                  x.beginPath(); x.moveTo(u0 + Math.sin(v * 9 + k) * 14, v * H); x.lineTo(u0 + Math.sin((v + 0.03) * 9 + k) * 14, (v + 0.03) * H); x.stroke();
+                }
               }
-              // 볼터치
-              for (const s of [-1, 1]) {
-                const bl = x.createRadialGradient(...P(0.5 + s * 0.1, 0.56), 0, ...P(0.5 + s * 0.1, 0.56), 0.026 * W);
-                bl.addColorStop(0, "rgba(240,150,140,0.55)"); bl.addColorStop(1, "rgba(240,150,140,0)");
-                x.fillStyle = bl; x.fillRect(0, 0, W, H);
-              }
-              // 눈: 진한 테두리, 호박빛 눈동자, 큰 동공, 반짝이 두 개, 위 눈꺼풀 선
-              for (const s of [-1, 1]) {
-                const [ex, ey] = P(0.5 + s * 0.066, 0.46), rx = 0.022 * W, ry = 0.049 * H;
-                x.fillStyle = "#2B1D14"; x.beginPath(); x.ellipse(ex, ey, rx, ry, 0, 0, 6.2832); x.fill();
-                const ig = x.createRadialGradient(ex, ey + ry * 0.3, 0, ex, ey, rx);
-                ig.addColorStop(0, "#F4EDCF"); ig.addColorStop(1, "#D8CB98");
-                x.fillStyle = ig; x.beginPath(); x.ellipse(ex, ey + ry * 0.05, rx * 0.84, ry * 0.86, 0, 0, 6.2832); x.fill();
-                x.fillStyle = "#1A120C"; x.beginPath(); x.ellipse(ex - s * rx * 0.08, ey + ry * 0.06, rx * 0.46, ry * 0.5, 0, 0, 6.2832); x.fill();
-                x.fillStyle = "#FFFFFF"; x.beginPath(); x.arc(ex - rx * 0.18, ey - ry * 0.12, rx * 0.17, 0, 6.2832); x.fill();
-                x.beginPath(); x.arc(ex + rx * 0.32, ey + ry * 0.34, rx * 0.11, 0, 6.2832); x.fill();
-                x.strokeStyle = "#2B1D14"; x.lineWidth = 3.2 * f; x.beginPath(); x.ellipse(ex, ey + ry * 0.05, rx * 1.08, ry * 1.06, 0, Math.PI * 1.08, Math.PI * 1.92); x.stroke();
-              }
-              // 작은 분홍 코와 ω 입
-              const [nx, ny] = P(0.5, 0.548);
-              x.fillStyle = "#E7A0A0"; x.strokeStyle = "#B8706E"; x.lineWidth = 1.4 * f; x.lineJoin = "round";
-              x.beginPath(); x.moveTo(nx - 7 * f, ny - 3 * f); x.quadraticCurveTo(nx, ny - 6 * f, nx + 7 * f, ny - 3 * f); x.quadraticCurveTo(nx + 2 * f, ny + 5 * f, nx, ny + 6 * f); x.quadraticCurveTo(nx - 2 * f, ny + 5 * f, nx - 7 * f, ny - 3 * f); x.fill(); x.stroke();
-              x.strokeStyle = "#5A3E30"; x.lineWidth = 2 * f; x.lineCap = "round";
-              x.beginPath(); x.moveTo(nx, ny + 6 * f); x.lineTo(nx, ny + 11 * f); x.stroke();
-              x.beginPath(); x.arc(nx - 5 * f, ny + 11 * f, 5 * f, 0.1, Math.PI - 0.3); x.stroke();
-              x.beginPath(); x.arc(nx + 5 * f, ny + 11 * f, 5 * f, 0.3, Math.PI - 0.1); x.stroke();
+              x.filter = "blur(1px)"; x.strokeStyle = "rgba(232,208,160,0.45)"; x.lineWidth = 3;   // 밝은 털결
+              for (let k = 0; k < 90; k++) { const u = rnd() * W, v = 0.08 + rnd() * 0.5; x.beginPath(); x.moveTo(u, v * H); x.lineTo(u + (rnd() - 0.5) * 8, (v + 0.035) * H); x.stroke(); }
+              x.filter = "none";
             }
             const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
           }
@@ -855,7 +827,7 @@
           };
           function head(grp, x, y, z, sleepy) {
             const h = new THREE.Group(); h.position.set(x, y, z); h.userData.isHead = true; grp.add(h);
-            const hm = outl(furS(h, 0.095, 0, 0, 0, 0.95, 0.9, 1.15, tHead), 1.028);
+            const hm = furS(h, 0.095, 0, 0, 0, 0.95, 0.9, 1.15, tHead);                       // 머리는 테두리 없이 몸과 이어지게
             // 얼굴: 노벨이 그림의 얼굴을 앞쪽에 정면 투영으로 입힘 (뒤쪽 절반엔 안 보이게)
             const fg = hm.geometry.clone(), fp = fg.attributes.position, fu = fg.attributes.uv;
             for (let i = 0; i < fp.count; i++) {
@@ -898,12 +870,12 @@
           // ── 식빵 자세로 쉬는 노벨이 ──
           outl(furS(sleep, 0.15, -0.04, 0.106, 0, 1.45, 0.7, 0.76), 1.02);                    // 길고 날씬한 몸
           for (const s of [-1, 1]) outl(furS(sleep, 0.07, -0.15, 0.075, s * 0.06, 1.25, 0.95, 0.75), 1.03);   // 뒷다리 허벅지                    // 식빵 몸
-          S(sleep, 0.07, white, 0.11, 0.1, 0, 0.7, 1.0, 0.95);                      // 하얀 가슴
+          S(sleep, 0.08, white, 0.1, 0.11, 0, 0.75, 1.15, 1.0);                         // 크림색 가슴: 얼굴 턱과 이어짐                      // 하얀 가슴
           for (const s of [-1, 1]) {                                                  // 가슴 아래에서 뻗어 나온 앞다리 + 하얀 발
-            outl(furS(sleep, 0.03, 0.1, 0.03, s * 0.043, 2.0, 0.95, 0.85), 1.06);
+            outl(S(sleep, 0.03, PAL.base, 0.1, 0.03, s * 0.043, 2.0, 0.95, 0.85, 18), 1.06);
             outl(S(sleep, 0.024, white, 0.16, 0.02, s * 0.043, 1.35, 0.8, 1.05, 16), 1.08);
           }   // 앞발
-          head(sleep, 0.17, 0.205, 0, false);
+          head(sleep, 0.16, 0.19, 0, false);
           {                                                                       // 몸을 감싸고 앞발 옆에서 끝나는 꼬리 (바닥 위에)
             const cv = new THREE.CatmullRomCurve3([[-0.24, 0.03, 0.02], [-0.28, 0.026, 0.085], [-0.17, 0.022, 0.13], [-0.03, 0.022, 0.135], [0.08, 0.022, 0.115], [0.15, 0.024, 0.08]].map(p => new THREE.Vector3(...p)));
             const tg = new THREE.TubeGeometry(cv, 48, 0.021, 12, false), pa = tg.attributes.position, n = tg.attributes.normal, uv = tg.attributes.uv;
@@ -1493,7 +1465,7 @@
       }
       { const f = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), idBlack); f.rotation.x = -Math.PI / 2; idScene.add(f); }
       const idBuf = new Uint8Array(ID_W * ID_H * 4), idCount = new Uint16Array(objects.length + 1);
-      let catTrack = null, catMoving = false;               // 걷는 노벨이 위치(로봇이 따라봄), 움직이는 중인지
+      let catTrack = null, catMoving = false; const follow = { path: [], at: -9 };               // 걷는 노벨이 위치(로봇이 따라봄), 움직이는 중인지
       let idSeen = new Set(), idKey = "", idAt = -1;
       function idPass(force) {
         updateEye();
@@ -1650,10 +1622,26 @@
         } else if (state.wait > 0) {                          // 잠깐 보고 나서 내용 열기
           state.wait -= dt;
           if (state.wait <= 0 && state.target) arrive();
-        } else if (catTrack) {                                // 노벨이가 걸어가면 눈으로 따라감(트래킹)
-          const diff = wrap(Math.atan2(catTrack[1] - state.z, catTrack[0] - state.x) - state.h);
-          state.h = wrap(state.h + Math.sign(diff) * Math.min(Math.abs(diff), dt * 2.2 * Math.min(1, Math.abs(diff) * 3)));
-        }
+        } else if (catTrack) {                                // 노벨이가 걸어가면 일정 거리를 두고 따라가며 바라봄(트래킹)
+          const [cx, cz] = catTrack, dc = Math.hypot(cx - state.x, cz - state.z);
+          if (dc > 1.9 && time - follow.at > 0.8) {           // 멀어지면 노벨이 쪽 1.4m 지점까지 길을 다시 찾음
+            follow.at = time;
+            const gx = cx + (state.x - cx) / dc * 1.4, gz = cz + (state.z - cz) / dc * 1.4;
+            follow.path = plan([state.x, state.z], [gx, gz]).slice(1);
+          }
+          let aim = Math.atan2(cz - state.z, cx - state.x), go = false;
+          if (follow.path.length && dc > 1.3) {
+            const [fx, fz] = follow.path[0];
+            if (Math.hypot(fx - state.x, fz - state.z) < 0.1) follow.path.shift();
+            else { aim = Math.atan2(fz - state.z, fx - state.x); go = true; }
+          } else follow.path = [];
+          const diff = wrap(aim - state.h);
+          state.h = wrap(state.h + Math.sign(diff) * Math.min(Math.abs(diff), dt * 2.6 * Math.min(1, Math.abs(diff) * 3)));
+          if (go && Math.abs(diff) < 0.5) {
+            const [fx, fz] = follow.path[0], d = Math.hypot(fx - state.x, fz - state.z), mv = Math.min(d, 0.5 * dt);
+            state.x += (fx - state.x) / d * mv; state.z += (fz - state.z) / d * mv;
+          }
+        } else if (follow.path.length) follow.path = [];
         const lt = trail[trail.length - 1];
         const moved = lt ? Math.hypot(state.x - lt[0], state.z - lt[1]) : 1;
         if (moved > 0.15) {                                    // 지나간 길을 공간 메모리에 기록
@@ -2373,6 +2361,7 @@
         addLog(from === cat.room ? `Nobel moved within ${ROOMS[from].name}` : `Nobel moved: ${ROOMS[from].name} → ${ROOMS[cat.room].name}`, "obj", { x: cat.ex, z: cat.ez }, cat.sig);
         memDirty = true;
       }
+      if (/[?&]debug/.test(location.search)) window.__dbg = { cat, state, follow, get track() { return catTrack; }, walk: () => { catNext = 0; } };
       function catTick(dt) {
         if (!introDone || reduce) return;
         if (!catPath.length && time > catNext) {             // 다른 방의 자리로 산책 시작
@@ -2387,7 +2376,11 @@
             tx = x; tz = z; break;
           }
           catBlock(false);                                    // 일어나면 자던 자리는 다시 지나갈 수 있게
-          catPath = plan([cat.x, cat.z], [tx, tz]).slice(1).filter((p, i, a) => i % 3 === 2 || i === a.length - 1);   // 격자 지그재그를 성기게
+          {                                                   // 격자 지그재그를 펴되, 벽·가구를 가로지르지 않는 지점까지만 건너뜀
+            const raw = plan([cat.x, cat.z], [tx, tz]); catPath = [];
+            let cur = raw[0], k = 0;
+            while (k < raw.length - 1) { let j = raw.length - 1; while (j > k + 1 && !los(cur, raw[j])) j--; catPath.push(raw[j]); cur = raw[j]; k = j; }
+          }
           catFrom = here; catNext = Infinity; catWake = 0; catH = -cat.g.rotation.y;
         }
         const cu = cat.g.userData.cat;
@@ -2401,7 +2394,7 @@
             const want = Math.atan2(dz, dx), turn = wrap(want - catH);
             catH = wrap(catH + turn * Math.min(1, dt * 2.6));               // 방향은 천천히 틂
             catV += ((Math.abs(turn) > 0.8 ? 0.1 : 0.3) - catV) * Math.min(1, dt * 1.8);   // 부드럽게 가속, 모퉁이에선 느리게
-            const mv = Math.min(d, catV * dt);
+            const mv = Math.abs(turn) > 1.2 ? 0 : Math.min(d, catV * dt);   // 많이 꺾어야 하면 제자리에서 먼저 돎
             if (d > 1e-4) moveCatTo(cat.x + Math.cos(catH) * mv, cat.z + Math.sin(catH) * mv);
             cat.g.rotation.y = -catH;
             catWalkT += dt * catV * 24;
@@ -2417,7 +2410,7 @@
             cu.tail.rotation.x = Math.sin(catWalkT * 0.5) * 0.06; cu.tail.rotation.z = Math.sin(catWalkT * 0.25) * 0.05;
             cu.head.position.y = 0.31;                                      // 머리는 흔들리지 않고 앞을 봄
             cu.head.rotation.y = Math.max(-0.4, Math.min(0.4, turn * 0.6)); // 도는 방향을 먼저 봄
-            if (d < (catPath.length > 1 ? 0.3 : 0.08)) { catPath.shift(); if (!catPath.length) { catNext = time + 12 + Math.random() * 28; catRest = 0; } }
+            if (d < (catPath.length > 1 ? 0.12 : 0.08)) { catPath.shift(); if (!catPath.length) { catNext = time + 12 + Math.random() * 28; catRest = 0; } }
           }
         } else if (catRest < 1 && catWake >= 1) {             // 도착하면 천천히 웅크리고 잠
           catRest += dt / 1.2;
