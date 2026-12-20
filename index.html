@@ -62,6 +62,9 @@
     .fx-open.fx-reveal .wrap { opacity: 1; }
     .fx-ov { position: fixed; inset: 0; z-index: 100; background: var(--bg); pointer-events: none; }
     .fx-ov canvas { position: absolute; display: block; }
+    .fx-name { position: absolute; left: 6%; bottom: 9%; z-index: 2; text-align: left; color: var(--ink); opacity: 0; pointer-events: none; }
+    .fx-name b { display: block; font-size: 3rem; letter-spacing: -0.01em; }
+    .fx-name span { display: block; margin-top: 0.2rem; font-size: 1.125rem; color: var(--muted); }
     .role { margin: 0.35rem 0 0; color: var(--muted); font-size: 1rem; }
     .menu { display: flex; gap: 0.4rem; flex-wrap: nowrap; }
     .btn {
@@ -280,9 +283,9 @@
     // 첫 화면: 이름이 WebGL 조각으로 모이는 동안 진짜 글자는 숨김. 실패해도 3.5초 뒤 무조건 보임
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       var fxOpen = true;                                         // 풀스크린 오프닝 (WebGL이 안 되면 바로 풀림)
-      document.documentElement.classList.add("fx-open"); setTimeout(function () { document.documentElement.classList.remove("fx-open"); }, 9000);
+      document.documentElement.classList.add("fx-open"); setTimeout(function () { document.documentElement.classList.remove("fx-open"); }, 13000);
       document.documentElement.classList.add("name-anim");
-      window.__nameT = setTimeout(function () { document.documentElement.classList.remove("name-anim"); }, fxOpen ? 12000 : 4000);
+      window.__nameT = setTimeout(function () { document.documentElement.classList.remove("name-anim"); }, fxOpen ? 16000 : 4000);
     }
   </script>
 </head>
@@ -979,7 +982,7 @@
         ["achair2", "about", "armchair", 0.86, -2.7, 0.75, -H, (g) => make.sofa(g, 0.85, 0.8, "#6E7F6A", false)],
         ["plant4", "about", "plant", 0.87, -5.55, 1.1, 0, (g) => make.plant(g, 0.85)],
         ["art1", "about", "painting", 0.91, -5.93, -0.9, H, (g) => make.painting(g, 1.0, 0.62, "sea")],
-        ["cat", "about", "cat", 0.93, -4.9, -0.45, 1.2, (g) => make.cat(g)],   // 소파와 테이블 사이(로봇 길을 막지 않는 자리)
+        ["cat", "about", "cat", 0.93, -4.9, -0.45, -0.6, (g) => make.cat(g)],   // 소파와 테이블 사이(로봇 길을 막지 않는 자리)
         ["vase1", "about", "vase", 0.80, -4.35, -0.85, 0, (g) => { make.vase(g); g.children.forEach((c) => c.position.y += 0.42); }],
 
         // Papers: 도서관
@@ -2054,7 +2057,16 @@
         ov.appendChild(r2.domElement); document.body.appendChild(ov);
         const cam2 = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 100);
         cam2.layers.enable(OVERLAY);                         // 위에서 보는 낮은 벽과 로봇도 보이게
-        const T1 = 4.6, T2 = 2.0, t0 = performance.now();
+        const T0 = 2.0, TB = 1.4, T1 = 4.2, T2 = 2.0, t0 = performance.now() + (T0 + TB) * 1000;   // 노벨이 클로즈업 → 집 한 바퀴 → 카드로
+        const nob = byId.cat, nh = -nob.g.rotation.y, head = new THREE.Vector3(nob.x + Math.cos(nh) * 0.24, 0.3, nob.z + Math.sin(nh) * 0.24);
+        const side = nh + 0.45, cq = new THREE.Quaternion(), oq = new THREE.Quaternion(), cp = new THREE.Vector3();
+        function closePose(k) {                               // 노벨이 얼굴 앞에서 천천히 뒤로 물러남
+          const d = 0.62 + k * 0.45;
+          cam2.position.set(head.x + Math.cos(side) * d, 0.34 + k * 0.22, head.z + Math.sin(side) * d);
+          cam2.lookAt(head.x, 0.22 + k * 0.03, head.z);
+        }
+        const tag = document.createElement("div"); tag.className = "fx-name";
+        tag.innerHTML = "<b>Nobel</b><span>POSTECH's campus cat</span>"; ov.appendChild(tag);
         const ease = (x) => Math.sin(x * Math.PI / 2);          // 일정한 속도로 날다가 카드에 들어갈 때만 부드럽게 멈춤
         const target = new THREE.Vector3(0, 0.4, 0), endPos = new THREE.Vector3(), endQ = new THREE.Quaternion(), q0 = new THREE.Quaternion();
         const p0 = new THREE.Vector3();
@@ -2070,7 +2082,18 @@
           const t = (now - t0) / 1000;
           paint(t < T1 ? 0 : Math.min(1, (t - T1) / T2));
           let x = 0, y = 0, w = innerWidth, h = innerHeight;
-          if (t < T1) { orbitPose(t / T1); }
+          const tc = t + T0 + TB;
+          tag.style.opacity = tc < 0.3 ? tc / 0.3 : tc < T0 ? 1 : Math.max(0, 1 - (tc - T0) / 0.5);
+          if (tc < T0) closePose(tc / T0);
+          else if (t < 0) {                                   // 클로즈업에서 집 전체로 부드럽게 넘어감
+            const k = (tc - T0) / TB, e = k * k * (3 - 2 * k);
+            closePose(1); cp.copy(cam2.position); cq.copy(cam2.quaternion);
+            orbitPose(0); oq.copy(cam2.quaternion);
+            const op = cam2.position.clone(), mid = cp.clone().add(op).multiplyScalar(0.5); mid.y = Math.max(cp.y, op.y) + 1.5;   // 벽을 뚫지 않게 위로 솟았다가 내려옴
+            cam2.position.set(0, 0, 0).addScaledVector(cp, (1 - e) * (1 - e)).addScaledVector(mid, 2 * e * (1 - e)).addScaledVector(op, e * e);
+            cam2.lookAt(new THREE.Vector3(head.x, 0.25, head.z).lerp(target, e));   // 바라보는 곳도 노벨이 → 집 가운데로
+          }
+          else if (t < T1) { orbitPose(t / T1); }
           else {
             if (!p0.lengthSq()) { orbitPose(1); p0.copy(cam2.position); q0.copy(cam2.quaternion); camera.updateMatrixWorld(); camera.getWorldPosition(endPos); camera.getWorldQuaternion(endQ); root.classList.add("fx-reveal"); }
             const u = ease(Math.min(1, (t - T1) / T2)), vr = canvas.getBoundingClientRect(), V = camera.view;
