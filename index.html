@@ -54,9 +54,9 @@
     .btn .ext { font-size: 0.8em; color: var(--muted); }
 
     /* ---------- 본문 + 로봇 카드 ---------- */
-    main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(420px, 40vw, 580px); gap: clamp(2rem, 4vw, 4rem); padding: 2.5rem 0 4rem; align-items: start; }
+    main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(420px, 38vw, 560px); gap: clamp(2rem, 3vw, 3rem); padding: 2.5rem 0 4rem; align-items: start; }
     .content { min-height: 24rem; }
-    .content p, .pubs, .contact-list, .edu { max-width: 52rem; }
+    .content p, .pubs, .contact-list, .edu { max-width: 56rem; }
     .section[hidden] { display: none; }
     .section { animation: fade 0.35s ease both; }
     @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
@@ -64,6 +64,7 @@
     h3 { margin: 2rem 0 0.6rem; font-size: 1rem; font-weight: 700; color: var(--ink); }
     .content p { margin: 0 0 1rem; }
     .interests { margin: 0; padding-left: 1.1rem; }
+    .nw { white-space: nowrap; }
     .edu { list-style: none; margin: 0; padding: 0; }
     .edu li { display: grid; grid-template-columns: 5.5rem 1fr; gap: 1rem; padding: 0.7rem 0; border-top: 1px solid var(--rule); font-size: 1rem; line-height: 1.55; }
     .edu li:first-child { border-top: 0; padding-top: 0.2rem; }
@@ -167,11 +168,39 @@
       .menu { margin-top: 1rem; gap: 0.3rem; }
       .btn { padding: 0.42rem 0.55rem; font-size: 0.875rem; }
       main { grid-template-columns: 1fr; gap: 1.75rem; padding-top: 1.25rem; }
+    }
+    .card2 { border: 1px solid var(--rule); }
+    .card2 .graph { border-top: 0; }
+    @media (max-width: 640px) {
+      body { font-size: 1rem; line-height: 1.6; }
+      .wrap { padding: 0 1rem; }
+      .site { padding: 1.25rem 0 0.9rem; }
+      h1 { font-size: 1.625rem; }
+      .role { font-size: 0.9375rem; margin-top: 0.2rem; }
+      .menu { margin-top: 0.9rem; gap: 0.4rem; }
+      .menu .btn { flex: 1 1 0; justify-content: center; padding: 0.6rem 0; font-size: 0.9375rem; }
+      main { gap: 1.5rem; padding: 1rem 0 2.5rem; }
+      .card { order: -1; }
       .top-row { grid-template-columns: 1fr; }
-      .view { height: 260px; }
-      .pip { border-left: 0; border-top: 1px solid var(--rule); }
-      .cam { aspect-ratio: 16 / 9; }
-      .graph-body { grid-template-columns: 1fr; }
+      .view { height: 200px; }
+      .status { left: 0.75rem; top: 0.55rem; }
+      .pip { border-left: 0; border-top: 1px solid var(--rule); padding: 0.65rem 0.75rem 0.75rem; }
+      .head2 { margin-bottom: 0.45rem; }
+      .cam { aspect-ratio: 2 / 1; }
+      .content { min-height: 0 !important; }
+      h2 { font-size: 1.375rem; margin-bottom: 0.9rem; }
+      .photo { width: 7rem; }
+      .intro { gap: 1rem; }
+      .edu li { font-size: 0.9375rem; }
+      .contact-list li { grid-template-columns: 1fr; gap: 0; padding: 0.6rem 0; }
+      .contact-list > li > span:first-child { font-size: 0.8125rem; }
+      .contact-list a { overflow-wrap: anywhere; }
+      .graph { padding: 0.75rem 0.75rem 0.85rem; }
+      .graph .head2 { flex-wrap: wrap; white-space: normal; row-gap: 0.3rem; }
+      .graph .head2 button.reset { margin-left: auto; }
+      .graph-body { grid-template-columns: 1fr; gap: 0.6rem; }
+      .log li:nth-child(n+4) { display: none; }
+      footer { font-size: 0.8125rem; }
     }
     @media (prefers-reduced-motion: reduce) { .section { animation: none; } }
     .no-webgl .card { display: none; }
@@ -207,7 +236,7 @@
             <div class="photo" aria-hidden="true"><span>HK</span><img src="profile.jpg" alt="" onerror="this.remove()"></div>
             <div>
               <!-- ✏️ 소개 -->
-              <p>I am a Ph.D. student at <a href="https://postech.ac.kr/eng">POSTECH</a> in the <a href="https://ai.postech.ac.kr/">Graduate School of Artificial Intelligence (GSAI)</a>. I am part of the <a href="https://nlp.postech.ac.kr/">POSTECH NLP Group</a> and work in the <a href="https://sites.google.com/view/language-intelligence-lab/home">Language &amp; Intelligence Lab</a> under the guidance of <a href="https://hyounghk.github.io/">Prof. Hyounghun Kim</a>. Before joining POSTECH, I received my B.S. from the <a href="https://aisw.jnu.ac.kr/aisw/index.do">School of Artificial Intelligence</a> at Chonnam National University, where I conducted undergraduate research in the <a href="https://sites.google.com/view/cvl-jnu">Computer Vision Lab</a> under the guidance of Prof. Yeong-Jun Cho.</p>
+              <p>I am a Ph.D. student at <a href="https://postech.ac.kr/eng">POSTECH</a> in the <a href="https://ai.postech.ac.kr/">Graduate School of Artificial Intelligence (GSAI)</a>. I am part of the <a href="https://nlp.postech.ac.kr/">POSTECH NLP Group</a> and work in the <a href="https://sites.google.com/view/language-intelligence-lab/home">Language &amp; Intelligence Lab</a> under the guidance of <a href="https://hyounghk.github.io/"><span class="nw">Prof. Hyounghun Kim</span></a>. Before joining POSTECH, I received my B.S. from the <a href="https://aisw.jnu.ac.kr/aisw/index.do">School of Artificial Intelligence</a> at Chonnam National University, where I conducted undergraduate research in the <a href="https://sites.google.com/view/cvl-jnu">Computer Vision Lab</a> under the guidance of <span class="nw">Prof. Yeong-Jun Cho</span>.</p>
               <p>My research focuses on embodied agents that understand their surroundings through vision. I am interested in how robots can build spatial memory from RGB observations, organize what they see into maps of objects and places, and connect that memory with language so they can find, reason about, and act on things they have seen before.</p>
             </div>
           </div>
@@ -216,11 +245,11 @@
           <ul class="edu">
             <li>
               <span class="yr">Present</span>
-              <div><b>Ph.D. student in Artificial Intelligence</b><br><a href="https://ai.postech.ac.kr/">Graduate School of Artificial Intelligence</a>, <a href="https://postech.ac.kr/eng">POSTECH</a><br><span class="sub"><a href="https://nlp.postech.ac.kr/">POSTECH NLP Group</a>, <a href="https://sites.google.com/view/language-intelligence-lab/home">Language &amp; Intelligence Lab</a><br>under the guidance of <a href="https://hyounghk.github.io/">Prof. Hyounghun Kim</a></span></div>
+              <div><b>Ph.D. student in Artificial Intelligence</b><br><a href="https://ai.postech.ac.kr/">Graduate School of Artificial Intelligence</a>, <a href="https://postech.ac.kr/eng">POSTECH</a><br><span class="sub"><a href="https://nlp.postech.ac.kr/">POSTECH NLP Group</a>, <a href="https://sites.google.com/view/language-intelligence-lab/home">Language &amp; Intelligence Lab</a><br>under the guidance of <a href="https://hyounghk.github.io/"><span class="nw">Prof. Hyounghun Kim</span></a></span></div>
             </li>
             <li>
               <span class="yr"></span>
-              <div><b>B.S. in Artificial Intelligence</b><br><a href="https://aisw.jnu.ac.kr/aisw/index.do">School of Artificial Intelligence</a>, Chonnam National University<br><span class="sub"><a href="https://sites.google.com/view/cvl-jnu">Computer Vision Lab</a><br>under the guidance of Prof. Yeong-Jun Cho</span></div>
+              <div><b>B.S. in Artificial Intelligence</b><br><a href="https://aisw.jnu.ac.kr/aisw/index.do">School of Artificial Intelligence</a>, Chonnam National University<br><span class="sub"><a href="https://sites.google.com/view/cvl-jnu">Computer Vision Lab</a><br>under the guidance of <span class="nw">Prof. Yeong-Jun Cho</span></span></div>
             </li>
           </ul>
 
@@ -290,6 +319,7 @@
           </div>
         </div>
       </aside>
+      <aside class="card2" id="card2" aria-label="The robot's spatial memory" hidden></aside>
     </main>
 
     <footer>
@@ -311,8 +341,17 @@
       document.querySelectorAll("nav a[data-section]").forEach(function (a) {
         a.addEventListener("click", function (e) { e.preventDefault(); window.showSection(a.dataset.section); });
       });
+      // 휴대폰: 공간 그래프를 본문 아래 별도 카드로 옮김
+      var phone = matchMedia("(max-width: 640px)"), graphEl = document.querySelector(".graph"), card2 = document.getElementById("card2"), card1 = document.querySelector(".card");
+      function placeGraph() {
+        if (phone.matches) { card2.appendChild(graphEl); card2.hidden = false; }
+        else { card1.appendChild(graphEl); card2.hidden = true; }
+        lockHeight();
+      }
+      phone.addEventListener("change", placeGraph);
       function lockHeight() {
         var box = document.querySelector(".content"), max = 0;
+        if (phone.matches) { box.style.minHeight = ""; return; }
         document.querySelectorAll(".section").forEach(function (s) {
           var was = s.hidden; s.hidden = false; s.style.position = "absolute"; s.style.visibility = "hidden"; s.style.width = box.clientWidth + "px";
           max = Math.max(max, s.offsetHeight);
@@ -320,7 +359,7 @@
         });
         box.style.minHeight = max + "px";
       }
-      lockHeight();
+      placeGraph();
       addEventListener("resize", lockHeight);
       if (document.fonts) document.fonts.ready.then(lockHeight);
       var h = location.hash.slice(1);
