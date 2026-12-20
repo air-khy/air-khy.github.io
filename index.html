@@ -14,18 +14,20 @@
 
   <style>
     :root {
-      --bg: #FFFFFF;
-      --paper: #F6F6F3;
-      --ink: #161816;
-      --text: #262826;
-      --muted: #5B5E58;
-      --rule: #E2E3DE;
+      --bg: #FCFBF8;          /* 아주 옅은 따뜻한 흰색: 3D 집의 나무·크림 톤과 맞춤 */
+      --paper: #F4F0E8;
+      --ink: #1C1A17;
+      --text: #2B2824;
+      --muted: #6B655C;
+      --rule: #E7E1D6;
+      --line: #CBC3B6;        /* 버튼, 입력창 테두리 */
+      --link: #BDB4A6;        /* 본문 링크 밑줄 */
       --signal: #2D4BF0;
       --font: "Archivo", "Pretendard Variable", Pretendard, system-ui, sans-serif;
     }
     * { box-sizing: border-box; }
     html { scrollbar-gutter: stable; overflow-y: scroll; }
-    @media (min-width: 1101px) { html { font-size: 87.5%; } }      /* PC에서는 글자와 여백을 한 단계 작게 */
+    @media (min-width: 1101px) { html { font-size: 81.25%; } }      /* PC에서는 글자와 여백을 한 단계 작게 */
     body {
       margin: 0; background: var(--bg); color: var(--text);
       font-family: var(--font); font-size: 1.0625rem; line-height: 1.65;
@@ -36,7 +38,7 @@
     button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
     :focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
 
-    .wrap { max-width: 1280px; margin: 0 auto; padding: 0 3rem; }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 0 3rem; }
 
     /* ---------- 머리글 ---------- */
     .site { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; padding: 2.25rem 0 1.4rem; border-bottom: 1px solid var(--rule); }
@@ -45,7 +47,7 @@
     .menu { display: flex; gap: 0.4rem; flex-wrap: nowrap; }
     .btn {
       display: inline-flex; align-items: center; gap: 0.3rem;
-      padding: 0.45rem 0.8rem; border: 1px solid #BFC1BB; border-radius: 4px;
+      padding: 0.45rem 0.8rem; border: 1px solid var(--line); border-radius: 4px;
       font-size: 0.9375rem; font-weight: 600; line-height: 1.2; color: var(--ink);
       text-decoration: none; white-space: nowrap; background: var(--bg);
       transition: background 0.15s, border-color 0.15s, color 0.15s;
@@ -55,7 +57,7 @@
     .btn .ext { font-size: 0.8em; color: var(--muted); }
 
     /* ---------- 본문 + 로봇 카드 ---------- */
-    main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(380px, 34vw, 480px); gap: clamp(2rem, 3vw, 3rem); padding: 2.5rem 0 4rem; align-items: start; }
+    main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 32vw, 440px); gap: clamp(2rem, 3vw, 3rem); padding: 2.5rem 0 4rem; align-items: start; }
     .content { min-height: 24rem; }
     .content p, .pubs, .contact-list, .edu { max-width: 56rem; }
     .section[hidden] { display: none; }
@@ -72,15 +74,15 @@
     .edu .yr { color: var(--muted); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
     .edu b { color: var(--ink); font-weight: 600; }
     .edu .sub { color: var(--muted); font-size: 0.9375rem; }
-    .edu a { text-decoration-color: #A9ABA5; }
+    .edu a { text-decoration-color: var(--link); }
     @media (max-width: 560px) { .edu li { grid-template-columns: 1fr; gap: 0.1rem; } .edu .yr:empty { display: none; } }
     .intro { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 1.75rem; align-items: start; margin: 0 0 0.5rem; }
     @media (min-width: 1101px) and (max-width: 1320px) { .intro { grid-template-columns: 1fr; gap: 1rem; } .photo { width: 8rem; } }
-    .content p a { text-decoration-color: #A9ABA5; }
+    .content p a { text-decoration-color: var(--link); }
     .content p a:hover { text-decoration-color: currentColor; }
     @media (max-width: 560px) { .intro { grid-template-columns: 1fr; } }
     .photo { position: relative; width: 10rem; aspect-ratio: 4 / 5; background: var(--paper); border: 1px solid var(--rule); display: grid; place-items: center; overflow: hidden; }
-    .photo span { font-size: 1.75rem; font-weight: 700; color: #B9BBB5; }
+    .photo span { font-size: 1.75rem; font-weight: 700; color: #C4BCAE; }
     .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .content .intro-name { margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--ink); }
     .content .intro-role { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.9375rem; line-height: 1.5; }
@@ -104,10 +106,10 @@
     .teaser a { display: block; cursor: zoom-in; }
     .pub .tldr { margin: 0.45rem 0 0; font-size: 0.875rem; line-height: 1.55; color: var(--text); }
     .pbtns { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.6rem; }
-    .pbtn { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; line-height: 1; padding: 0.35rem 0.6rem; border: 1px solid var(--ink); border-radius: 999px; color: var(--ink); text-decoration: none; background: #fff; transition: background 0.15s, color 0.15s; }
+    .pbtn { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; line-height: 1; padding: 0.35rem 0.6rem; border: 1px solid var(--ink); border-radius: 999px; color: var(--ink); text-decoration: none; background: var(--bg); transition: background 0.15s, color 0.15s; }
     a.pbtn:hover { background: var(--ink); color: #fff; }
-    .pbtn.off { border-color: var(--rule); color: #A3A69F; cursor: default; position: relative; }
-    .pbtn.off::after { content: "soon"; font-size: 0.625rem; font-weight: 500; margin-left: 0.15rem; color: #A3A69F; }
+    .pbtn.off { border-color: var(--rule); color: #ADA597; cursor: default; position: relative; }
+    .pbtn.off::after { content: "soon"; font-size: 0.625rem; font-weight: 500; margin-left: 0.15rem; color: #ADA597; }
     .more { margin-top: 1.25rem; font-size: 0.9375rem; }
     .content .note { margin: 0.75rem 0 0; font-size: 0.875rem; color: var(--muted); }
 
@@ -119,13 +121,13 @@
     .card { position: relative; border: 1px solid var(--rule); background: var(--bg); overflow: hidden; }
     #world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
     .top-row { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 0.6fr) minmax(0, 0.4fr); }
-    .view { position: relative; height: 250px; }
+    .view { position: relative; height: 230px; }
     .status { position: absolute; left: 0.9rem; top: 0.7rem; margin: 0; font-size: 0.8125rem; color: var(--muted); pointer-events: none; }
     .pip { padding: 0.9rem 1rem 1rem; border-left: 1px solid var(--rule); }
     .cam { position: relative; width: 100%; aspect-ratio: 4 / 3; outline: 1px solid var(--ink); overflow: hidden; }
     .tip { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity 0.12s; white-space: nowrap; font-size: 0.75rem; font-weight: 600; line-height: 1.3; padding: 0.15rem 0.45rem; background: #fff; color: var(--ink); border: 1.5px solid var(--signal); border-left-width: 5px; border-radius: 3px; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
     .ask { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem; padding: 0.6rem 1rem 0.55rem; border-top: 1px solid var(--rule); background: var(--bg); }
-    .ask input { font: inherit; font-size: 0.8125rem; padding: 0.4rem 0.6rem; border: 1px solid #BFC1BB; border-radius: 4px; min-width: 0; background: var(--bg); color: var(--ink); }
+    .ask input { font: inherit; font-size: 0.8125rem; padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 4px; min-width: 0; background: var(--bg); color: var(--ink); }
     .ask input:focus { outline: none; border-color: var(--signal); }
     .ask > button { font-size: 0.8125rem; font-weight: 600; padding: 0.4rem 0.8rem; border-radius: 4px; background: var(--ink); color: #fff; }
     .ask > button:hover { background: var(--signal); }
@@ -142,7 +144,7 @@
     .head2 b { font-size: 0.875rem; color: var(--ink); }
     .head2 span, .head2 button { font-size: 0.75rem; color: var(--muted); }
     .gsub { display: block; margin: -0.2rem 0 0.4rem; font-size: 0.75rem; color: var(--muted); }
-    .head2 button.reset { font-size: 0.8125rem; font-weight: 600; color: var(--ink); border: 1px solid #BFC1BB; border-radius: 4px; padding: 0.25rem 0.6rem; margin-left: 0.5rem; background: var(--bg); }
+    .head2 button.reset { font-size: 0.8125rem; font-weight: 600; color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 0.25rem 0.6rem; margin-left: 0.5rem; background: var(--bg); }
     .head2 button.reset:hover { border-color: var(--ink); }
 
     /* ---------- 공간 그래프: 좌표 위의 노드 + 기록 ---------- */
@@ -151,15 +153,15 @@
     #sg { display: block; width: 100%; height: auto; overflow: hidden; font-family: var(--font); }
     #sg .tick { font-size: 10px; fill: var(--muted); font-variant-numeric: tabular-nums; }
     #sg .axis { font-size: 10px; fill: var(--muted); font-style: italic; }
-    #sg .gridl { stroke: #EFEFEB; stroke-width: 1; }
-    #sg .wall { stroke: #D3D5CF; stroke-width: 2.5; stroke-linecap: round; }
-    #sg .e-obj { stroke: #C3C5BE; stroke-width: 1; }
+    #sg .gridl { stroke: #EFEAE1; stroke-width: 1; }
+    #sg .wall { stroke: #D6CDBF; stroke-width: 2.5; stroke-linecap: round; }
+    #sg .e-obj { stroke: #CDC5B8; stroke-width: 1; }
     #sg .e-place { stroke: var(--ink); stroke-width: 1.6; }
     #sg .e-anim { animation: draw 0.7s ease-out both; }
     #sg .o { fill: var(--ink); }
     #sg .p { fill: var(--ink); }
-    #sg .lbl { font-size: 11px; fill: #3B3D39; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
-    #sg .plbl { font-size: 12px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 3.5px; }
+    #sg .lbl { font-size: 11px; fill: #3D3933; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+    #sg .plbl { font-size: 12px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 3.5px; }
     #sg .pxy { font-size: 10px; font-weight: 400; fill: var(--muted); }
     #sg .born { animation: pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both, settle 1.8s ease-in 0.4s both; transform-box: fill-box; transform-origin: center; }
     #sg .born-t { animation: tin 0.5s ease-out 0.15s both, settleT 2.2s ease-in 0.6s both; font-weight: 700; }
@@ -452,7 +454,7 @@
       const BG = new THREE.Color(css.getPropertyValue("--bg").trim());
       const INK = new THREE.Color(css.getPropertyValue("--ink").trim());
       const SIG = new THREE.Color(css.getPropertyValue("--signal").trim());
-      const UNSEEN = new THREE.Color("#D6D8D2");     // 로봇이 아직 못 본 물체 색
+      const UNSEEN = new THREE.Color("#DAD4CA");     // 로봇이 아직 못 본 물체 색
       renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1979,7 +1981,7 @@
           renderer.setScissorTest(true);
           renderer.setViewport(camRect.x, y, camRect.w, camRect.h);
           renderer.setScissor(camRect.x, y, camRect.w, camRect.h);
-          renderer.setClearColor("#F6F6F3");
+          renderer.setClearColor("#F4F0E8");
           if (orbiting()) { placeOrbit(); renderer.render(scene, orbitCam); bbs.forEach((el) => el.style.display = "none"); }
           else { renderer.render(scene, eye); drawBoxes(); }
           camTag.style.opacity = orbiting() && time < ORBIT - FLY * 0.5 ? 1 : 0;
