@@ -2042,10 +2042,10 @@
         tag.addEventListener("click", () => { pop.hidden = !pop.hidden; });
         nowBtn.addEventListener("click", () => { manual = null; applyLight(); });
         const st = document.createElement("style");
-        st.textContent = `.fx-clock { position: absolute; right: 0.6rem; top: 0.45rem; z-index: 3; font: inherit; font-size: 0.75rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0.2rem 0.5rem; cursor: pointer; }
+        st.textContent = `.fx-clock { position: absolute; right: 0.6rem; bottom: 0.45rem; z-index: 3; font: inherit; font-size: 0.75rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0.2rem 0.5rem; cursor: pointer; }
           .fx-clock:hover, .fx-clock:focus-visible { border-color: var(--ink); }
           .fx-clock::before { content: "◐ "; }
-          .fx-pop { position: absolute; right: 0.6rem; top: 2.1rem; z-index: 3; display: flex; gap: 0.25rem; align-items: center; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0.25rem; }
+          .fx-pop { position: absolute; right: 0.6rem; bottom: 2.15rem; z-index: 3; display: flex; gap: 0.25rem; align-items: center; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0.25rem; }
           .fx-pop[hidden] { display: none; }
           .fx-pop button { font: inherit; font-size: 0.75rem; background: none; border: 1px solid transparent; border-radius: 3px; padding: 0.1rem 0.45rem; cursor: pointer; color: var(--ink); }
           .fx-pop button:hover { border-color: var(--line); }
