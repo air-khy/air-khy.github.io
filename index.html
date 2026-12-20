@@ -865,7 +865,7 @@
           };
           function head(grp, x, y, z, sleepy) {
             const h = new THREE.Group(); h.position.set(x, y, z); h.userData.isHead = true; grp.add(h);
-            const hm = coat(h, 0.095, 0, 0, 0, 0.78, 0.84, 1.12);                             // 머리도 몸과 같은 털(줄무늬가 이마에서 뒤통수로)                       // 머리는 테두리 없이 몸과 이어지게
+            const hm = coat(h, 0.095, 0, 0, 0, 0.95, 0.88, 1.02);                             // 머리도 몸과 같은 털(줄무늬가 이마에서 뒤통수로)                       // 머리는 테두리 없이 몸과 이어지게
             // 얼굴: 노벨이 그림의 얼굴을 앞쪽에 정면 투영으로 입힘 (뒤쪽 절반엔 안 보이게)
             const fg = hm.geometry.clone(), fp = fg.attributes.position, fu = fg.attributes.uv;
             for (let i = 0; i < fp.count; i++) {
@@ -907,16 +907,17 @@
           }
 
           // ── 식빵 자세로 쉬는 노벨이 ──
-          outl(coat(sleep, 0.15, -0.02, 0.106, 0, 1.15, 0.72, 0.8), 1.02);                    // 길고 날씬한 몸
-          for (const s of [-1, 1]) outl(coat(sleep, 0.07, -0.11, 0.075, s * 0.06, 1.2, 0.95, 0.75), 1.03);   // 뒷다리 허벅지                    // 식빵 몸
-          S(sleep, 0.07, white, 0.1, 0.085, 0, 0.7, 0.9, 0.85, 36);                         // 크림색 가슴: 얼굴 턱과 이어짐                      // 하얀 가슴
+          outl(coat(sleep, 0.15, -0.05, 0.095, 0, 1.28, 0.62, 0.6), 1.02);                    // 길고 날씬한 몸
+          for (const s of [-1, 1]) outl(coat(sleep, 0.065, -0.13, 0.07, s * 0.045, 1.25, 0.95, 0.62), 1.03);   // 뒷다리 허벅지                    // 식빵 몸
+          S(sleep, 0.065, white, 0.1, 0.1, 0, 0.72, 1.2, 0.72, 36);                         // 크림색 가슴: 얼굴 턱과 이어짐                      // 하얀 가슴
           for (const s of [-1, 1]) {                                                  // 가슴 아래에서 뻗어 나온 앞다리 + 하얀 발
-            outl(S(sleep, 0.03, PAL.base, 0.1, 0.03, s * 0.043, 2.0, 0.95, 0.85, 18), 1.06);
-            outl(S(sleep, 0.024, white, 0.16, 0.02, s * 0.043, 1.35, 0.8, 1.05, 16), 1.08);
+            outl(S(sleep, 0.027, PAL.base, 0.1, 0.028, s * 0.036, 2.0, 0.95, 0.85, 18), 1.06);
+            outl(S(sleep, 0.022, white, 0.16, 0.019, s * 0.036, 1.35, 0.8, 1.05, 16), 1.08);
           }   // 앞발
-          head(sleep, 0.15, 0.18, 0, false);
+          outl(coat(sleep, 0.085, 0.06, 0.125, 0, 1.05, 0.95, 0.72), 1.03);                 // 어깨: 앞쪽이 높고 엉덩이 쪽으로 낮아지는 실루엣
+          head(sleep, 0.135, 0.235, 0, false);
           {                                                                       // 몸을 감싸고 앞발 옆에서 끝나는 꼬리 (바닥 위에)
-            const cv = new THREE.CatmullRomCurve3([[-0.19, 0.03, 0.02], [-0.23, 0.026, 0.085], [-0.12, 0.022, 0.13], [0.0, 0.022, 0.135], [0.09, 0.022, 0.115], [0.15, 0.024, 0.08]].map(p => new THREE.Vector3(...p)));
+            const cv = new THREE.CatmullRomCurve3([[-0.22, 0.03, 0.02], [-0.25, 0.026, 0.075], [-0.14, 0.022, 0.105], [0.0, 0.022, 0.11], [0.09, 0.022, 0.095], [0.15, 0.024, 0.068]].map(p => new THREE.Vector3(...p)));
             const tg = new THREE.TubeGeometry(cv, 48, 0.021, 12, false), pa = tg.attributes.position, n = tg.attributes.normal, uv = tg.attributes.uv;
             for (let i = 0; i < pa.count; i++) {                               // 끝으로 갈수록 가늘게
               const t = uv.getX(i), c = cv.getPointAt(t), k = 1 - 0.35 * t;
@@ -925,11 +926,11 @@
             tg.computeVertexNormals();
             const tl = part(sleep, tg, fur, 0, 0, 0); mat(tl, tRing); outl(tl, 1.0); sleep.children[sleep.children.length - 1].visible = false; tRing.wrapS = tRing.wrapT = THREE.RepeatWrapping; tRing.repeat.set(1, 1);
             tl.material.map = tRing.clone(); tl.material.map.rotation = Math.PI / 2; tl.material.map.repeat.set(1, 1.2); tl.material.map.needsUpdate = true;
-            S(sleep, 0.0155, "#4A3826", 0.15, 0.024, 0.08, 1, 1, 1, 14);       // 진한 꼬리 끝
+            S(sleep, 0.0155, "#4A3826", 0.15, 0.024, 0.068, 1, 1, 1, 14);       // 진한 꼬리 끝
           }   // 몸에 감은 꼬리
 
           // ── 걷는 노벨이 ──
-          outl(coat(walk, 0.1, -0.01, 0.23, 0, 1.75, 0.9, 0.78), 1.03);                        // 몸 (한 덩어리로 매끈하게)
+          outl(coat(walk, 0.1, -0.01, 0.23, 0, 1.9, 0.85, 0.65), 1.03);                        // 몸 (한 덩어리로 매끈하게)
           S(walk, 0.07, white, 0.15, 0.21, 0, 0.7, 1.05, 0.95);                      // 하얀 가슴
           const wh = head(walk, 0.2, 0.31, 0, false);
           furS(walk, 0.06, 0.14, 0.27, 0, 1.2, 1.1, 0.95).rotation.z = -0.6;          // 목
