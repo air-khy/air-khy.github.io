@@ -175,9 +175,8 @@
     .dock { display: contents; }
     .status-m { display: none; }
     @media (max-width: 640px) {
-      .dock { display: block; order: -1; overflow: hidden; transition: height 0.5s cubic-bezier(0.3, 0.7, 0.2, 1); }
-      .dock .card { margin-bottom: 1.25rem; transition: transform 0.5s cubic-bezier(0.3, 0.7, 0.2, 1); }
-      .dock.shut .card { transform: translateY(calc(-100% - 1.25rem)); }
+      .dock { display: block; order: -1; }
+      .dock .card { margin-bottom: 1.25rem; }
       body { font-size: 1rem; line-height: 1.6; }
       .wrap { padding: 0 0.875rem; }
       .site { padding: 0.9rem 0 0.75rem; }
@@ -188,7 +187,7 @@
       main { gap: 0; padding: 0.75rem 0 2.5rem; }
       /* 장면 · 로봇 카메라 · 공간 그래프를 한 줄에 */
       .dock { margin: 0 -0.875rem; }
-      .card { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); border-left: 0; border-right: 0; }
+      .card { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr) minmax(0, 1fr); border-left: 0; border-right: 0; }
       .status-m { display: block; grid-column: 1 / -1; position: relative; z-index: 1; margin: 0; padding: 0.5rem 0.875rem 0.45rem; border-bottom: 1px solid var(--rule); font-size: 0.875rem; font-weight: 600; color: var(--ink); line-height: 1.35; min-height: 2.15rem; }
       .view, .pip { position: relative; z-index: 1; }
       .top-row { display: contents; }
@@ -197,7 +196,7 @@
       .graph { padding-right: 0.875rem; }
       .view { height: auto; }
       .view::before { content: "Overview"; display: block; font-size: 0.6875rem; font-weight: 700; line-height: 1.3; color: var(--ink); margin-bottom: 0.3rem; }
-      .view::after { content: ""; display: block; aspect-ratio: 13 / 7; }
+      .view::after { content: ""; display: block; aspect-ratio: 16 / 10; }
       .status { display: none; }
       .node { font-size: 0.5rem; padding: 0 0.2rem; }
       .pip { border-left: 1px solid var(--rule); }
@@ -362,34 +361,9 @@
       });
       // 휴대폰: 본문이 카드 아래에 오므로 높이 고정 안 함
       var phone = matchMedia("(max-width: 640px)");
-      phone.addEventListener("change", function () { lockHeight(); dock.style.height = ""; dockOpen = true; dock.classList.remove("shut"); });
-      // 휴대폰: 메뉴를 누르면 로봇 패널(장면·카메라·그래프 한 덩어리)이 위에서 미끄러져 내려오고, 도착하면 다시 올라감
-      var dock = document.querySelector(".dock"), card = document.querySelector(".card"), dockOpen = true, closeT = 0;
-      var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      function openDock() {
-        if (!phone.matches || calm) return;
-        clearTimeout(closeT);
-        if (scrollY > 0) scrollTo({ top: 0, behavior: "smooth" });
-        if (dockOpen) return;
-        dockOpen = true;
-        dock.classList.remove("shut");
-        dock.style.height = (card.offsetHeight + parseFloat(getComputedStyle(card).marginBottom)) + "px";
-      }
-      function closeDock() {
-        if (!phone.matches || calm || !dockOpen) return;
-        dockOpen = false;
-        var h = dock.offsetHeight;
-        if (scrollY > 4) {                       // 읽는 중이면 글이 튀지 않게 바로 접고 스크롤을 맞춤
-          dock.style.transition = card.style.transition = "none";
-          dock.style.height = "0px"; dock.classList.add("shut"); scrollBy(0, -h);
-          requestAnimationFrame(function () { requestAnimationFrame(function () { dock.style.transition = card.style.transition = ""; }); });
-          return;
-        }
-        dock.style.height = h + "px"; void dock.offsetHeight;
-        dock.style.height = "0px"; dock.classList.add("shut");
-      }
-      addEventListener("robot-arrived", function () { if (!phone.matches) return; clearTimeout(closeT); closeT = setTimeout(closeDock, 1400); });
-      addEventListener("resize", function () { if (phone.matches && dockOpen && dock.style.height) dock.style.height = (card.offsetHeight + parseFloat(getComputedStyle(card).marginBottom)) + "px"; });
+      phone.addEventListener("change", lockHeight);
+      // 휴대폰: 로봇 패널은 늘 위에 고정. 메뉴를 누르면 로봇이 보이도록 맨 위로 스크롤
+      function openDock() { if (phone.matches && scrollY > 0) scrollTo({ top: 0, behavior: "smooth" }); }
       function lockHeight() {
         var box = document.querySelector(".content"), max = 0;
         if (phone.matches) { box.style.minHeight = ""; return; }
@@ -1109,7 +1083,6 @@
           say(`At ${ROOMS[t].name}: found the ${byId[ROOMS[t].landmark].cls}.`);
         }
         save();
-        if (t) dispatchEvent(new Event("robot-arrived"));
       }
       window.goTo = (id) => {
         history.replaceState(null, "", "#" + id);
