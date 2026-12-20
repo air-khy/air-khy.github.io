@@ -598,12 +598,17 @@
           for (const s of [-1, 1]) part(g, B(0.16, 0.6, d), color, s * (w / 2 - 0.08), 0.3, 0);
           if (pillows) part(g, B(0.34, 0.3, 0.1), "#D8C9A3", -w / 2 + 0.38, 0.6, -d / 2 + 0.26, 0, -0.25, 0.15);
         },
-        bookshelf(g, w, h, d) {
+        bookshelf(g, w, h, d, single) {
           for (const s of [-1, 1]) part(g, B(0.03, h, d), WOOD, s * (w / 2 - 0.015), h / 2, 0);
           part(g, B(w, h, 0.02), WOOD, 0, h / 2, -d / 2 + 0.01);
           const levels = 5;
           for (let i = 0; i <= levels; i++) part(g, B(w, 0.03, d), WOOD, 0, 0.015 + i * (h - 0.03) / levels, 0);
           const cols = ["#3E5C8A", "#8A3E3E", "#D8C9A3", "#3E6B57", "#2E2E2E", "#B39B5E", "#6E6A8F"];
+          if (single) {                                   // 논문이 한 편이라 책도 한 권
+            const y0 = 0.03 + 2 * (h - 0.03) / levels;
+            part(g, B(0.06, 0.3, d * 0.8), "#3E5C8A", 0, y0 + 0.15, 0.02);
+            return;
+          }
           for (let i = 0; i < levels; i++) {
             let x = -w / 2 + 0.05;
             const y0 = 0.03 + i * (h - 0.03) / levels;
@@ -684,15 +689,13 @@
         ["plant4", "about", "plant", 0.87, -5.55, 1.1, 0, (g) => make.plant(g, 0.85)],
 
         // Papers: 도서관
-        ["shelf1", "papers", "bookshelf", 0.97, -0.9, -3.78, 0, (g) => make.bookshelf(g, 1.6, 1.9, 0.38)],
-        ["shelf2", "papers", "bookshelf", 0.93, 0.9, -3.78, 0, (g) => make.bookshelf(g, 1.6, 1.9, 0.38)],
+        ["shelf1", "papers", "bookshelf", 0.97, 0, -3.78, 0, (g) => make.bookshelf(g, 1.6, 1.9, 0.38, true)],
         ["rtable", "papers", "table", 0.92, 0, -1.7, 0, (g) => make.readingTable(g)],
         ["globe", "papers", "globe", 0.81, 0.5, -1.82, 0, (g) => { g.position.y = 0; make.globe(g); g.children.forEach((c) => c.position.y += 0.74); }],
         ["chair1", "papers", "chair", 0.88, -0.4, -1.05, Math.PI, (g) => make.chair(g)],
         ["chair2", "papers", "chair", 0.90, 0.4, -1.05, Math.PI, (g) => make.chair(g)],
         ["board", "papers", "whiteboard", 0.95, 1.72, -2.85, -H, (g) => make.whiteboard(g)],
         ["printer", "papers", "printer", 0.86, 1.62, -0.75, -H, (g) => make.printer(g)],
-        ["stack", "papers", "books", 0.74, -1.6, -3.5, 0, (g) => make.bookStack(g)],
         ["stool", "papers", "stool", 0.79, -1.55, 0.95, 0, (g) => make.stool(g)],
         ["armchair", "papers", "armchair", 0.84, 1.45, 0.75, -H, (g) => make.sofa(g, 0.9, 0.85, "#8C6D5A", false)],
         ["lamp2", "papers", "lamp", 0.83, 0.8, 1.22, 0, (g) => make.floorLamp(g)],
