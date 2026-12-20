@@ -1652,7 +1652,7 @@
           if (state.wait <= 0 && state.target) arrive();
         } else if (catTrack) {                                // 노벨이가 걸어가면 눈으로 따라감(트래킹)
           const diff = wrap(Math.atan2(catTrack[1] - state.z, catTrack[0] - state.x) - state.h);
-          state.h = wrap(state.h + Math.sign(diff) * Math.min(Math.abs(diff), dt * 1.6 * Math.min(1, Math.abs(diff) * 3)));
+          state.h = wrap(state.h + Math.sign(diff) * Math.min(Math.abs(diff), dt * 2.2 * Math.min(1, Math.abs(diff) * 3)));
         }
         const lt = trail[trail.length - 1];
         const moved = lt ? Math.hypot(state.x - lt[0], state.z - lt[1]) : 1;
@@ -2362,7 +2362,7 @@
         }
         catBlock(true);
       }
-      let catTracking = false, trackFrom = null;
+      let catTracking = false, trackFrom = null, catLost = 0;
       function catRelocated(from, pre) {
         const nb = objects.filter(p => p !== cat && !p.walkable && p.room === cat.room && p.cls !== "rug").map(p => [Math.hypot(p.x - cat.x, p.z - cat.z), p]).sort((a, b) => a[0] - b[0]);
         const a = nb[0], b = nb.find(q => q[1].cls !== (a && a[1].cls) && q[0] < 2.2);
@@ -2426,7 +2426,9 @@
         }
         if (!cat.seen || !perceiving) { catTrack = null; return; }
         const see = visible(cat), walking = catPath.length > 0 && catWake >= 1;
-        catTrack = see && walking ? [cat.x, cat.z] : null;          // 로봇이 걸어가는 노벨이를 고개로 따라감
+        if (see && walking) catLost = 0; else catLost += dt;
+        // 로봇이 걸어가는 노벨이를 몸을 돌려 따라감. 화면 끝으로 빠져나가도 1.5초 동안은 그쪽으로 계속 돌아서 다시 잡음
+        catTrack = walking && (see || (catTracking && catLost < 1.5)) ? [cat.x, cat.z] : null;
         if (see && walking) {                                // 보이는 동안 움직임을 계속 추적해서 기억 위치를 갱신
           if (!catTracking) { catTracking = true; trackFrom = roomAt(cat.ex, cat.ez); }
           const r0 = roomAt(cat.ex, cat.ez);
@@ -2436,7 +2438,7 @@
           setStale(false); catGone = false; memDirty = true;
           return;
         }
-        if (catTracking && (!walking || !see)) {             // 멈추거나 시야에서 벗어나면 추적 기록을 한 줄로 남김
+        if (catTracking && (!walking || catLost >= 1.5)) {             // 멈추거나 시야에서 벗어나면 추적 기록을 한 줄로 남김
           catTracking = false; catRelocated(trackFrom, see ? "" : "last seen ");
           return;
         }
