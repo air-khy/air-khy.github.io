@@ -84,11 +84,6 @@
     .photo { position: relative; width: 10rem; aspect-ratio: 4 / 5; background: var(--paper); border: 1px solid var(--rule); display: grid; place-items: center; overflow: hidden; }
     .photo span { font-size: 1.75rem; font-weight: 700; color: #C4BCAE; }
     .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    .photo canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
-    .photo canvas:active { cursor: grabbing; }
-    .photo.pc span, .photo.pc img { visibility: hidden; }
-    .photo .pc-tag { position: absolute; left: 0.4rem; bottom: 0.3rem; font-size: 0.6875rem; letter-spacing: 0.02em; color: var(--muted); pointer-events: none; opacity: 0; transition: opacity .6s; }
-    .photo.pc .pc-tag { visibility: visible; opacity: 1; }
     .content .intro-name { margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--ink); }
     .content .intro-role { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.9375rem; line-height: 1.5; }
     .interests li { margin-bottom: 0.2rem; }
@@ -286,7 +281,7 @@
           <h2>About</h2>
           <!-- ✏️ 사진: profile.jpg 파일을 index.html 옆에 올리면 자동으로 나옵니다 -->
           <div class="intro">
-            <div class="photo" id="photo" aria-hidden="true"><span>HK</span><img src="profile.jpg" alt="" onerror="this.remove()"><span class="pc-tag" id="pctag"></span></div>
+            <div class="photo" aria-hidden="true"><span>HK</span><img src="profile.jpg" alt="" onerror="this.remove()"></div>
             <div>
               <!-- ✏️ 소개 -->
               <p>I am a Ph.D. student at <a href="https://postech.ac.kr/eng">POSTECH</a> in the <a href="https://ai.postech.ac.kr/">Graduate School of Artificial Intelligence (GSAI)</a>. I am part of the <a href="https://nlp.postech.ac.kr/">POSTECH NLP Group</a> and work in the <a href="https://sites.google.com/view/language-intelligence-lab/home">Language &amp; Intelligence Lab</a> under the guidance of <a href="https://hyounghk.github.io/"><span class="nw">Prof. Hyounghun Kim</span></a>. Before joining POSTECH, I received my B.S. from the <a href="https://aisw.jnu.ac.kr/aisw/index.do">School of Artificial Intelligence</a> at Chonnam National University, where I conducted undergraduate research in the <a href="https://sites.google.com/view/cvl-jnu">Computer Vision Lab</a> under the guidance of <span class="nw">Prof. Yeong-Jun Cho</span>.</p>
@@ -1996,150 +1991,6 @@
         requestAnimationFrame(frame);
       }
       document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); });
-      kick();
-    }
-  </script>
-  <!-- 사진 칸: 점 구름(point cloud). profile.jpg가 있으면 그 사진을, 없으면 이니셜을 점으로 스캔해서 보여 줌 -->
-  <script type="module">
-    import * as THREE from "three";
-    const box = document.getElementById("photo"), tag = document.getElementById("pctag");
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let r;
-    try { r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { r = null; }
-    if (r) start();
-
-    function sampleImage(img) {             // 사진 → 색과 밝기
-      const W = 84, H = 105, c = document.createElement("canvas"); c.width = W; c.height = H;
-      const g = c.getContext("2d"), s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
-      const w = img.naturalWidth * s, h = img.naturalHeight * s;
-      g.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
-      const d = g.getImageData(0, 0, W, H).data, pos = [], col = [];
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const i = (y * W + x) * 4, R = d[i] / 255, G = d[i + 1] / 255, B = d[i + 2] / 255;
-        const L = 0.3 * R + 0.59 * G + 0.11 * B, u = x / W - 0.5, v = 0.5 - y / H;
-        const bulge = Math.max(0, 1 - (u * u * 5 + v * v * 3.2));   // 가운데가 앞으로 나온 얼굴 모양
-        pos.push(u * 1.6, v * 2, (L - 0.5) * 0.35 + bulge * 0.45 + (Math.random() - 0.5) * 0.015);
-        col.push(R, G, B);
-      }
-      return { pos, col, size: 2.6 };
-    }
-
-    function sampleInitials() {             // 이니셜 → 두께 있는 글자
-      const W = 120, H = 150, c = document.createElement("canvas"); c.width = W; c.height = H;
-      const g = c.getContext("2d");
-      g.fillStyle = "#000"; g.textAlign = "center"; g.textBaseline = "middle";
-      g.font = "700 74px " + getComputedStyle(document.body).fontFamily;
-      g.fillText("HK", W / 2, H / 2 + 2);
-      const d = g.getImageData(0, 0, W, H).data, on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d[(y * W + x) * 4 + 3] > 128;
-      const pos = [], col = [], ink = new THREE.Color("#2B2824"), warm = new THREE.Color("#B8A68C");
-      const T = 0.16;                       // 글자 두께(앞뒤 반)
-      for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) {
-        if (!on(x, y)) continue;
-        const u = (x / W - 0.5) * 1.6, v = (0.5 - y / H) * 2;
-        const edge = !on(x - 3, y) || !on(x + 3, y) || !on(x, y - 3) || !on(x, y + 3);
-        const zs = edge ? [-T, -T / 2, 0, T / 2, T] : [T, -T];
-        for (const z of zs) {
-          pos.push(u + (Math.random() - 0.5) * 0.008, v + (Math.random() - 0.5) * 0.008, z + (Math.random() - 0.5) * 0.01);
-          const cc = ink.clone().lerp(warm, (T - z) / (2 * T) * 0.9);   // 앞면은 진하게, 뒤로 갈수록 옅게
-          col.push(cc.r, cc.g, cc.b);
-        }
-      }
-      // 바닥에 깔린 듬성듬성한 점: 로봇이 같이 본 바닥처럼
-      const floor = new THREE.Color("#D2C8B8");
-      for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) {
-        const x = i * 0.12, z = j * 0.12;
-        if (x * x + z * z > 0.55) continue;
-        pos.push(x, -0.6, z); col.push(floor.r, floor.g, floor.b);
-      }
-      return { pos, col, size: 2.4 };
-    }
-
-    function start() {
-      const canvas = r.domElement; box.insertBefore(canvas, tag);
-      r.setPixelRatio(Math.min(devicePixelRatio, 2));
-      const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 0.8, 0.1, 20);
-      cam.position.set(0, 0.05, 4.1);
-      const geo = new THREE.BufferGeometry();
-      const mat = new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false,
-        uniforms: { uScan: { value: 1.25 }, uSize: { value: 2 }, uPR: { value: r.getPixelRatio() } },
-        vertexShader: `
-          attribute vec3 color; varying vec3 vC; varying float vA; varying float vHot;
-          uniform float uScan, uSize, uPR;
-          void main() {
-            vec4 mv = modelViewMatrix * vec4(position, 1.0);
-            float d = position.y - uScan;                       // 스캔선 위쪽만 보임
-            vA = smoothstep(0.0, 0.08, d);
-            vHot = exp(-d * d * 260.0) * step(0.0, d + 0.05);
-            vC = mix(color, vec3(0.176, 0.294, 0.941), vHot);
-            gl_PointSize = uSize * uPR * (1.0 + vHot * 1.2) * (4.1 / -mv.z);
-            gl_Position = projectionMatrix * mv;
-          }`,
-        fragmentShader: `
-          varying vec3 vC; varying float vA; varying float vHot;
-          void main() {
-            vec2 p = gl_PointCoord - 0.5; float r = dot(p, p);
-            if (r > 0.25) discard;
-            gl_FragColor = vec4(vC, vA * (1.0 - smoothstep(0.16, 0.25, r)));
-          }`
-      });
-      const pts = new THREE.Points(geo, mat); scene.add(pts);
-      function load(data) {
-        geo.setAttribute("position", new THREE.Float32BufferAttribute(data.pos, 3));
-        geo.setAttribute("color", new THREE.Float32BufferAttribute(data.col, 3));
-        mat.uniforms.uSize.value = data.size;
-        mat.uniforms.uScan.value = reduce ? -9 : 1.25;        // 위에서 아래로 훑으며 점이 드러남
-        scanning = !reduce;
-      }
-      let scanning = false;
-      const img = box.querySelector("img");
-      const useImg = () => { load(sampleImage(img)); tag.textContent = "you, as points"; };
-      if (img && img.complete && img.naturalWidth) useImg();
-      else {
-        if (document.fonts) document.fonts.ready.then(() => { if (!geo.attributes.position) { load(sampleInitials()); } });
-        else load(sampleInitials());
-        if (img) img.addEventListener("load", useImg);
-      }
-      tag.textContent = tag.textContent || "point cloud · drag";
-      box.classList.add("pc");
-
-      // 마우스: 사진 위에서 끌면 돌리고, 놓으면 천천히 제자리로. 평소엔 살짝 흔들림
-      let yaw = 0, pitch = 0, tYaw = 0, tPitch = 0, drag = null, last = performance.now(), t0 = last, seen = true, shown = true;
-      canvas.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, yaw: tYaw, pitch: tPitch }; canvas.setPointerCapture(e.pointerId); });
-      canvas.addEventListener("pointermove", (e) => {
-        if (!drag) return;
-        tYaw = drag.yaw + (e.clientX - drag.x) * 0.012;
-        tPitch = Math.max(-0.5, Math.min(0.5, drag.pitch + (e.clientY - drag.y) * 0.008));
-      });
-      const up = () => { drag = null; };
-      canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
-      new IntersectionObserver((es) => { seen = es[0].isIntersecting; if (seen) kick(); }).observe(box);
-      let raf = 0; const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
-
-      function size() {
-        const w = box.clientWidth, h = box.clientHeight;
-        if (!w || !h) return false;
-        if (canvas.width !== Math.round(w * r.getPixelRatio())) { r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-        return true;
-      }
-      function frame(now) {
-        raf = 0;
-        const dt = Math.min(0.05, (now - last) / 1000); last = now;
-        if (!seen || !box.offsetParent || !size()) return;   // 다른 섹션이면 멈춤
-        const t = (now - t0) / 1000;
-        if (scanning) { mat.uniforms.uScan.value -= dt * 0.9; if (mat.uniforms.uScan.value < -1.6) { mat.uniforms.uScan.value = -9; scanning = false; } }
-        if (!drag) { tYaw += (0 - tYaw) * Math.min(1, dt * 0.8); tPitch += (0 - tPitch) * Math.min(1, dt * 0.8); }
-        const idle = reduce ? 0 : Math.sin(t * 0.4) * 0.3;
-        yaw += (tYaw + idle - yaw) * Math.min(1, dt * 6); pitch += (tPitch - pitch) * Math.min(1, dt * 6);
-        pts.rotation.set(pitch, yaw, 0);
-        r.render(scene, cam);
-        if (!reduce || drag || scanning) kick();
-      }
-      // 섹션을 바꾸면 다시 그리기 시작
-      const _show = window.showSection;
-      if (_show) window.showSection = (id, f) => { _show(id, f); kick(); };
-      addEventListener("resize", kick);
-      canvas.addEventListener("pointerdown", kick);
       kick();
     }
   </script>
