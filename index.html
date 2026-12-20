@@ -779,9 +779,10 @@
           const art = part(g, B(w, h, 0.004), "#FFFFFF", 0, 1.4, 0.037); art.material.map = tex; art.castShadow = false;
         },
         cat(g) {                                          // 노벨이(포스텍 고양이): 갈색 고등어 무늬, 하얀 가슴·주둥이·발, 초록 눈
-          const fur = "#97805F", white = "#F3EEE6", pink = "#E49A9A", dark = "#2A2018";
+          const fur = "#9C8058", white = "#F3EEE6", pink = "#E49A9A", dark = "#2A2018";
           const sleep = new THREE.Group(), walk = new THREE.Group(); g.add(sleep, walk);
           // 털 무늬: 등은 진하고, 옆구리엔 물결 줄무늬, 배는 하얗게 (공 모양: 위=등, 아래=배, 앞=u 0.5)
+          const FACE_TEX = new THREE.TextureLoader().load("assets/nobel-face.png"); FACE_TEX.colorSpace = THREE.SRGBColorSpace; FACE_TEX.anisotropy = 8;
           function furTex(kind) {
             const f = kind === "head" ? 2 : 1, W = 512 * f, H = 256 * f, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
             x.fillStyle = fur; x.fillRect(0, 0, W, H);
@@ -802,7 +803,7 @@
             const bg = x.createLinearGradient(0, 0, 0, H);                 // 배와 턱 아래는 하얗게
             bg.addColorStop(0.62, "rgba(246,241,232,0)"); bg.addColorStop(0.8, "rgba(246,241,232,1)");
             if (kind !== "ring") { x.fillStyle = bg; x.fillRect(0, 0, W, H); }
-            if (kind === "head") {                                          // 얼굴은 그림처럼 직접 그림 (지브리풍: 단순한 눈, 작은 코, ω 입)
+            if (false) {                                                    // (예전: 얼굴을 직접 그림) 이제 그림 속 얼굴을 그대로 입힘 (지브리풍: 단순한 눈, 작은 코, ω 입)
               const P = (u, v) => [u * W, v * H], cw = "rgba(241,231,212,";
               // 콧등 흰 줄과 하얀 주둥이
               x.fillStyle = cw + "1)"; x.beginPath(); x.moveTo(...P(0.5, 0.36)); x.quadraticCurveTo(...P(0.515, 0.5), ...P(0.522, 0.56)); x.lineTo(...P(0.478, 0.56)); x.quadraticCurveTo(...P(0.485, 0.5), ...P(0.5, 0.36)); x.fill();
@@ -854,8 +855,15 @@
           };
           function head(grp, x, y, z, sleepy) {
             const h = new THREE.Group(); h.position.set(x, y, z); h.userData.isHead = true; grp.add(h);
-            outl(furS(h, 0.095, 0, 0, 0, 0.95, 0.9, 1.15, tHead), 1.028);                        // 머리: 눈·코·입은 털 그림에 직접 그려 붙임
-            for (const s of [-1, 1]) outl(furS(h, 0.056, 0.0, -0.04, s * 0.058, 0.85, 0.75, 0.95, tCheek), 1.04);   // 볼살 (얼굴이 동그랗게)
+            const hm = outl(furS(h, 0.095, 0, 0, 0, 0.95, 0.9, 1.15, tHead), 1.028);
+            // 얼굴: 노벨이 그림의 얼굴을 앞쪽에 정면 투영으로 입힘 (뒤쪽 절반엔 안 보이게)
+            const fg = hm.geometry.clone(), fp = fg.attributes.position, fu = fg.attributes.uv;
+            for (let i = 0; i < fp.count; i++) {
+              if (fp.getX(i) < 0.012) { fu.setXY(i, 0, 1); continue; }
+              fu.setXY(i, 0.5 - fp.getZ(i) / 0.19 / 0.96, 0.5 + fp.getY(i) / 0.19 / 0.92 - 0.02);
+            }
+            const face = part(h, fg, "#FFFFFF", 0, 0, 0); face.scale.copy(hm.scale).multiplyScalar(1.004);
+            face.material.map = FACE_TEX; face.material.transparent = true; face.material.depthWrite = false; face.castShadow = false;
             for (const s of [-1, 1]) {
               const ear = new THREE.Group(); ear.position.set(-0.012, 0.068, s * 0.055); ear.rotation.set(s * 0.34, 0, -0.1); h.add(ear);
               const eo = outl(part(ear, new THREE.ConeGeometry(0.046, 0.082, 16), fur, 0, 0.033, 0), 1.06); eo.scale.set(0.5, 1, 1);
@@ -870,6 +878,7 @@
             }
             h.scale.setScalar(1.12);                                                           // 머리를 크게 → 아기 고양이 비율
             const wh = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: "#FFFFFF", transparent: true, opacity: 0.7 }));
+            wh.visible = false;                                                                 // 수염은 그림 속 수염을 씀
             h.add(wh);
             return h;
           }
@@ -2114,7 +2123,7 @@
         cam2.layers.enable(OVERLAY);                         // 위에서 보는 낮은 벽과 로봇도 보이게
         const T0 = 1.8, TB = 1.8, T1 = 2.4, T2 = 1.4, t0 = performance.now() + (T0 + TB) * 1000;   // 노벨이 클로즈업 → 집 한 바퀴 → 카드로
         const nob = byId.cat, nh = -nob.g.rotation.y, head = new THREE.Vector3(nob.x + Math.cos(nh) * 0.24, 0.3, nob.z + Math.sin(nh) * 0.24);
-        const side = nh + 0.45, cq = new THREE.Quaternion(), oq = new THREE.Quaternion(), cp = new THREE.Vector3();
+        const side = nh + 0.15, cq = new THREE.Quaternion(), oq = new THREE.Quaternion(), cp = new THREE.Vector3();
         function closePose(k) {                               // 노벨이 얼굴 앞에서 천천히 뒤로 물러남
           const d = 0.62 + k * 0.45;
           cam2.position.set(head.x + Math.cos(side) * d, 0.34 + k * 0.22, head.z + Math.sin(side) * d);
