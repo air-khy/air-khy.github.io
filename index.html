@@ -601,14 +601,10 @@
         bookshelf(g, w, h, d, single) {
           for (const s of [-1, 1]) part(g, B(0.03, h, d), WOOD, s * (w / 2 - 0.015), h / 2, 0);
           part(g, B(w, h, 0.02), WOOD, 0, h / 2, -d / 2 + 0.01);
-          const levels = 5;
+          const levels = single ? 3 : 5;
           for (let i = 0; i <= levels; i++) part(g, B(w, 0.03, d), WOOD, 0, 0.015 + i * (h - 0.03) / levels, 0);
           const cols = ["#3E5C8A", "#8A3E3E", "#D8C9A3", "#3E6B57", "#2E2E2E", "#B39B5E", "#6E6A8F"];
-          if (single) {                                   // 논문이 한 편이라 책도 한 권
-            const y0 = 0.03 + 2 * (h - 0.03) / levels;
-            part(g, B(0.06, 0.3, d * 0.8), "#3E5C8A", 0, y0 + 0.15, 0.02);
-            return;
-          }
+          if (single) return;                             // 논문이 한 편이라 책장은 비우고 책 한 권은 따로(MUSHROOM)
           for (let i = 0; i < levels; i++) {
             let x = -w / 2 + 0.05;
             const y0 = 0.03 + i * (h - 0.03) / levels;
@@ -618,6 +614,20 @@
               x += bw + 0.006;
             }
           }
+        },
+        paperBook(g, w, h, d) {                           // 첫 논문이라 왼쪽부터 꽂고 나머지는 비워 둠                              // 표지가 앞을 보게 세우고 살짝 뒤로 기댄 MUSHROOM 책
+          const y0 = 0.03 + (h - 0.03) / 3;
+          const t = -0.08, yc = y0 + 0.215, zc = d / 2 - 0.1;
+          const bx = -w / 2 + 0.35;
+          part(g, B(0.4, 0.42, 0.04), "#3E5C8A", bx, yc, zc, 0, t);
+          const cv = document.createElement("canvas"); cv.width = 512; cv.height = 162;
+          const cx = cv.getContext("2d");
+          cx.fillStyle = "#EEE9DC"; cx.fillRect(0, 0, 512, 162);
+          cx.fillStyle = "#1D1F1C"; cx.font = "800 104px Archivo, 'Helvetica Neue', Arial, sans-serif";
+          cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText("MUSHROOM", 256, 86, 492);
+          const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+          const lab = part(g, B(0.38, 0.12, 0.004), "#FFFFFF", bx, yc + 0.06 * Math.cos(t) - 0.022 * Math.sin(t), zc + 0.06 * Math.sin(t) + 0.022 * Math.cos(t), 0, t);
+          lab.material.map = tex; lab.castShadow = false;
         },
         plant(g, s = 1) {
           part(g, C(0.17 * s, 0.13 * s, 0.34 * s), METAL, 0, 0.17 * s, 0);
@@ -689,17 +699,18 @@
         ["plant4", "about", "plant", 0.87, -5.55, 1.1, 0, (g) => make.plant(g, 0.85)],
 
         // Papers: 도서관
-        ["shelf1", "papers", "bookshelf", 0.97, 0, -3.78, 0, (g) => make.bookshelf(g, 1.6, 1.9, 0.38, true)],
-        ["rtable", "papers", "table", 0.92, 0, -1.7, 0, (g) => make.readingTable(g)],
-        ["globe", "papers", "globe", 0.81, 0.5, -1.82, 0, (g) => { g.position.y = 0; make.globe(g); g.children.forEach((c) => c.position.y += 0.74); }],
-        ["chair1", "papers", "chair", 0.88, -0.4, -1.05, Math.PI, (g) => make.chair(g)],
-        ["chair2", "papers", "chair", 0.90, 0.4, -1.05, Math.PI, (g) => make.chair(g)],
+        ["shelf1", "papers", "bookshelf", 0.97, 0, -3.78, 0, (g) => make.bookshelf(g, 2.8, 1.45, 0.38, true)],
+        ["mushroom", "papers", "MUSHROOM", 0.99, 0, -3.78, 0, (g) => make.paperBook(g, 2.8, 1.45, 0.38)],
+        ["rtable", "papers", "table", 0.92, 0, -1.25, 0, (g) => make.readingTable(g)],
+        ["globe", "papers", "globe", 0.81, 0.5, -1.37, 0, (g) => { g.position.y = 0; make.globe(g); g.children.forEach((c) => c.position.y += 0.74); }],
+        ["chair1", "papers", "chair", 0.88, -0.4, -0.6, Math.PI, (g) => make.chair(g)],
+        ["chair2", "papers", "chair", 0.90, 0.4, -0.6, Math.PI, (g) => make.chair(g)],
         ["board", "papers", "whiteboard", 0.95, 1.72, -2.85, -H, (g) => make.whiteboard(g)],
         ["printer", "papers", "printer", 0.86, 1.62, -0.75, -H, (g) => make.printer(g)],
         ["stool", "papers", "stool", 0.79, -1.55, 0.95, 0, (g) => make.stool(g)],
         ["armchair", "papers", "armchair", 0.84, 1.45, 0.75, -H, (g) => make.sofa(g, 0.9, 0.85, "#8C6D5A", false)],
         ["lamp2", "papers", "lamp", 0.83, 0.8, 1.22, 0, (g) => make.floorLamp(g)],
-        ["rug2", "papers", "rug", 0.72, 0, -1.45, 0, (g) => make.rug(g, 2.3, 1.9), true],
+        ["rug2", "papers", "rug", 0.72, 0, -1.0, 0, (g) => make.rug(g, 2.3, 1.9), true],
 
         // Contact: 현관
         ["door", "contact", "door", 0.96, 5.94, -1.5, -H, (g) => make.door(g)],
@@ -749,7 +760,7 @@
 
       const ROOMS = {
         about:   { name: "About",   landmark: "desk",   goal: [-4.4, -1.85], face: -H, node: [-4.0, -1.25] },
-        papers:  { name: "Papers",  landmark: "shelf1", goal: [0.0, -2.85],  face: -H, node: [0.0, -1.25] },
+        papers:  { name: "Papers",  landmark: "shelf1", frame: true, goal: [0.0, -2.3],  face: -H, node: [0.0, -1.25] },
         contact: { name: "Contact", landmark: "door",   goal: [4.85, -1.5],  face: 0,  node: [4.0, -1.25] },
         hall:    { name: "Hall",                                                        node: [0.0, 2.75] }
       };
@@ -983,12 +994,14 @@
       const frustum = new THREE.Frustum(), pv = new THREE.Matrix4();
       let poseKey = "";
       function updateEye() {
-        const key = state.x.toFixed(3) + "," + state.z.toFixed(3) + "," + state.h.toFixed(4) + "," + eye.aspect.toFixed(3);
+        const key = state.x.toFixed(3) + "," + state.z.toFixed(3) + "," + state.h.toFixed(4) + "," + eye.aspect.toFixed(3) + "," + state.look.toFixed(3);
         if (key === poseKey) return;
         poseKey = key;
+        const fov = 62 + (state.focusFov - 62) * state.look;          // 도착하면 랜드마크가 화면에 꽉 차게 화각·각도를 맞춤
+        if (Math.abs(eye.fov - fov) > 1e-3) { eye.fov = fov; eye.updateProjectionMatrix(); }
         FOV_H = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(eye.fov / 2)) * eye.aspect);
         eye.position.set(state.x + Math.cos(state.h) * 0.1, 0.76, state.z + Math.sin(state.h) * 0.1);
-        eye.lookAt(state.x + Math.cos(state.h) * 2, 0.6, state.z + Math.sin(state.h) * 2);
+        eye.lookAt(state.x + Math.cos(state.h) * 2, 0.6 + (state.focusY - 0.6) * state.look, state.z + Math.sin(state.h) * 2);
         eye.updateMatrixWorld();
         pv.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse);
         frustum.setFromProjectionMatrix(pv);
@@ -1052,7 +1065,7 @@
       /* =========================================================
          7. 움직임: 먼저 돌고 → 가속해서 가고 → 감속해서 멈추고 → 목표를 바라봄
          ========================================================= */
-      const state = { x: 0, z: 3.0, h: H, v: 0, path: [], target: null, face: null, wait: 0, spin: 0, vtrip: 3, acc: 7 };
+      const state = { x: 0, z: 3.0, h: H, v: 0, path: [], target: null, face: null, wait: 0, spin: 0, vtrip: 3, acc: 7, look: 0, focus: 0, focusY: 0.6, focusFov: 62 };
       const TURN = 6.5;
       let perceiving = false, slowTrip = false;          // 처음 2초는 아무것도 기억하지 않음
       const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -1084,6 +1097,18 @@
       function arrive() {
         pathLine.visible = false;
         const t = state.target; state.target = null;
+        if (t && ROOMS[t] && ROOMS[t].frame) {
+          // Papers: 책장 전체가 들어오도록 화각과 고개 각도를 정함
+          const bx = new THREE.Box3().setFromObject(byId[ROOMS[t].landmark].g), c = bx.getCenter(new THREE.Vector3()), sz = bx.getSize(new THREE.Vector3());
+          const ex = state.x + Math.cos(state.h) * 0.1, ez = state.z + Math.sin(state.h) * 0.1;
+          const dist = Math.max(0.5, Math.hypot(Math.max(bx.min.x - ex, 0, ex - bx.max.x), Math.max(bx.min.z - ez, 0, ez - bx.max.z)));
+          const aimY = THREE.MathUtils.clamp(c.y, 0.35, 1.2);
+          const halfV = Math.atan((Math.max(bx.max.y - aimY, aimY - bx.min.y) + 0.1) / dist);
+          const halfW = Math.atan((Math.max(sz.x, sz.z) / 2 + 0.1) / dist / eye.aspect);
+          state.focusY = 0.76 + (aimY - 0.76) * 1.9 / dist;
+          state.focusFov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * Math.max(halfV, halfW)), 45, 80);
+          state.focus = 1;
+        }
         if (t && ROOMS[t]) {
           say(`At ${ROOMS[t].name}: found the ${byId[ROOMS[t].landmark].cls}.`);
         }
@@ -1091,6 +1116,7 @@
       }
       window.goTo = (id) => {
         history.replaceState(null, "", "#" + id);
+        state.focus = 0;
         const r = ROOMS[id];
         say(nodes["room:" + id] ? `Heading to ${r.name} (remembered).` : `Looking for ${r.name}…`);
         if (Math.hypot(r.goal[0] - state.x, r.goal[1] - state.z) < 0.2) {
@@ -1109,6 +1135,8 @@
       let lastRoom = roomAt(state.x, state.z);
       const trail = []; let travelled = 0;
       function step(dt) {
+        state.look += (state.focus - state.look) * Math.min(1, dt * 2.2);
+        if (Math.abs(state.focus - state.look) < 0.002) state.look = state.focus;
         if (state.spin > 0) {                               // 처음: 제자리에서 한 바퀴 둘러보기
           const s = Math.min(state.spin, dt * 1.15);
           state.h = wrap(state.h + s); state.spin -= s;
@@ -1253,6 +1281,8 @@
           const inside = y1 < 14;
           el.firstChild.style.bottom = inside ? "auto" : "100%";
           el.firstChild.style.top = inside ? "0" : "auto";
+          const lw = el.firstChild.offsetWidth;                 // 이름표가 카메라 화면 밖으로 잘리지 않게
+          el.firstChild.style.left = Math.min(-1.5, cw - x1 - lw) + "px";
         });
       }
 
