@@ -109,7 +109,7 @@
     .status { position: absolute; left: 0.9rem; top: 0.7rem; margin: 0; font-size: 0.8125rem; color: var(--muted); pointer-events: none; }
     .pip { padding: 0.9rem 1rem 1rem; border-left: 1px solid var(--rule); }
     .cam { position: relative; width: 100%; aspect-ratio: 4 / 3; outline: 1px solid var(--ink); overflow: hidden; }
-    .camtag { position: absolute; left: 6px; top: 6px; display: none; background: rgba(29,31,28,0.75); color: #fff; font-size: 0.6875rem; line-height: 1.3; padding: 0.1rem 0.35rem; border-radius: 3px; pointer-events: none; white-space: nowrap; }
+    .camtag { position: absolute; left: 6px; top: 6px; opacity: 0; background: rgba(29,31,28,0.75); color: #fff; font-size: 0.6875rem; line-height: 1.3; padding: 0.1rem 0.35rem; border-radius: 3px; pointer-events: none; white-space: nowrap; transition: opacity 0.5s; }
     .bb { position: absolute; border: 1.5px solid var(--signal); display: none; }
     .bb span { position: absolute; left: -1.5px; bottom: 100%; background: var(--signal); color: #fff; font-size: 0.6875rem; line-height: 1.3; padding: 0 0.3rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .node { position: absolute; z-index: 1; left: 0; top: 0; display: none; pointer-events: none; white-space: nowrap; font-size: 0.75rem; font-weight: 600; padding: 0.05rem 0.4rem; background: rgba(22, 24, 22, 0.85); color: #fff; will-change: transform; }
@@ -937,19 +937,33 @@
       // 시작할 때 로봇 카메라 칸에서 로봇을 3인칭으로 한 바퀴 돌며 보여 줌
       const orbitCam = new THREE.PerspectiveCamera(50, 1.6, 0.05, 30);
       orbitCam.layers.mask = eye.layers.mask; orbitCam.layers.enable(3);
-      const ORBIT = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 5;    // 초
+      const ORBIT = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 5.5;    // 초
       const orbiting = () => !introDone && time < ORBIT;
       let orbitR = 0;
+      const FLY = 1.4;                                                  // 마지막에 머리 뒤로 날아 들어가는 시간
+      const ease = (u) => u * u * (3 - 2 * u);
+      const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _ep = new THREE.Vector3(), _et = new THREE.Vector3();
       function placeOrbit() {
-        const u = Math.min(1, time / ORBIT), e = u * u * (3 - 2 * u);
-        const a = state.h + Math.PI * 0.15 + e * Math.PI * 2;
-        const want = Math.min(1.9 - 0.4 * e, wallHit(Math.cos(a), Math.sin(a)) - 0.2);   // 벽 밖으로 나가지 않게
+        const T = ORBIT - FLY;
+        const e = ease(Math.min(1, time / T));
+        const a = state.h + 0.35 + e * (Math.PI * 3 - 0.35);           // 앞쪽에서 시작해 한 바퀴 돌고 로봇 등 뒤에서 끝남
+        const want = Math.min(1.9 - 0.5 * e, wallHit(Math.cos(a), Math.sin(a)) - 0.2);   // 벽 밖으로 나가지 않게
         orbitR = orbitR ? orbitR + (want - orbitR) * 0.15 : want;
         const r = Math.max(0.6, orbitR);
-        orbitCam.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * Math.atan(0.7 / r)), 55, 95);   // 가까우면 넓게 봐서 몸 전체가 들어오게
-        orbitCam.aspect = eye.aspect; orbitCam.updateProjectionMatrix();
-        orbitCam.position.set(state.x + Math.cos(a) * r, 0.9 - 0.2 * Math.sin(e * Math.PI), state.z + Math.sin(a) * r);
-        orbitCam.lookAt(state.x, 0.55, state.z);
+        _p.set(state.x + Math.cos(a) * r, 0.9 - 0.15 * Math.sin(e * Math.PI), state.z + Math.sin(a) * r);
+        _t.set(state.x, 0.55, state.z);
+        let fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * Math.atan(0.7 / r)), 55, 95);   // 가까우면 넓게 봐서 몸 전체가 들어오게
+        const f = ease(THREE.MathUtils.clamp((time - T) / FLY, 0, 1));
+        if (f > 0) {                                                     // 등 뒤에서 머리 속 카메라 자리로 이어 붙임
+          _ep.set(state.x + Math.cos(state.h) * 0.1, 0.76 + gait.bob, state.z + Math.sin(state.h) * 0.1);
+          _et.set(state.x + Math.cos(state.h) * 2, 0.6, state.z + Math.sin(state.h) * 2);
+          _p.lerp(_ep, f); _t.lerp(_et, f);
+          fov += (62 - fov) * f;
+        }
+        const inHead = Math.hypot(_p.x - state.x, _p.y - 0.72, _p.z - state.z) < 0.32;
+        if (inHead) orbitCam.layers.disable(3); else orbitCam.layers.enable(3);   // 머리 속으로 들어가면 로봇 몸은 안 보이게
+        orbitCam.fov = fov; orbitCam.aspect = eye.aspect; orbitCam.updateProjectionMatrix();
+        orbitCam.position.copy(_p); orbitCam.lookAt(_t);
       }
       let FOV_H = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(31)) * 1.6);
       const RANGE = 5.2;
@@ -1239,14 +1253,16 @@
           gait.p += (Math.round(gait.p / Math.PI) * Math.PI - gait.p) * Math.min(1, dt * 8);
         }
         gait.t += dt;
-        gait.wave += ((orbiting() && time > 1.2 && time < ORBIT - 0.6 ? 1 : 0) - gait.wave) * Math.min(1, dt * 5);
+        if (time >= ORBIT && window.__startLook) window.__startLook();
+        gait.wave += ((orbiting() && time > 1.0 && time < ORBIT - FLY - 0.2 ? 1 : 0) - gait.wave) * Math.min(1, dt * 5);
         pose();
       }
       function stepMove(dt) {
         state.look += (state.focus - state.look) * Math.min(1, dt * 2.2);
         if (Math.abs(state.focus - state.look) < 0.002) state.look = state.focus;
         if (state.spin > 0) {                               // 처음: 제자리에서 한 바퀴 둘러보기
-          const s = Math.min(state.spin, dt * 1.15);
+          const prog = 1 - state.spin / (state.spinAll || Math.PI * 2);   // 천천히 출발해서 천천히 멈춤
+          const s = Math.min(state.spin, dt * Math.max(0.25, 1.8 * Math.sin(Math.PI * prog)));
           state.h = wrap(state.h + s); state.spin -= s;
           if (state.spin <= 0) { say("Ready."); if (window.__afterIntro) window.__afterIntro(); }
         } else if (state.path.length) {
@@ -1386,6 +1402,7 @@
           x1 = Math.max(1, x1); y1 = Math.max(1, y1); x2 = Math.min(cw - 1, x2); y2 = Math.min(ch - 1, y2);
           if (!front || x2 - x1 < 8 || y2 - y1 < 8) { el.style.display = "none"; return; }
           el.style.display = "block";
+          el.style.opacity = Math.min(1, Math.max(0, (time - ORBIT) / 0.6));   // 소개가 끝나고 박스가 서서히 나타남
           el.style.left = x1 + "px"; el.style.top = y1 + "px";
           el.style.width = (x2 - x1) + "px"; el.style.height = (y2 - y1) + "px";
           el.firstChild.textContent = `${o.cls} ${o.conf.toFixed(2)}`;
@@ -1607,13 +1624,16 @@
         slowTrip = !id;                                   // 스스로 가는 첫 이동만 천천히
         window.goTo(id || roomOfHash());
       }
-      introTimer = setTimeout(() => {
+      let lookStarted = false;
+      window.__startLook = () => {                          // 3인칭 소개가 끝나면 프레임 시간 기준으로 바로 시작
+        if (lookStarted || introDone) return; lookStarted = true;
         perceiving = true;
         if (reduce) { for (let a = 0; a < 24; a++) { state.h = wrap(state.h + Math.PI / 12); idPass(true); objects.forEach((o) => visible(o) && observe(o, -10)); } finishIntro(); return; }
         say("Looking around…");
         state.spin = Math.PI * 2;
+        state.spinAll = state.spin;
         window.__afterIntro = () => finishIntro();
-      }, reduce ? 0 : ORBIT * 1000);
+      };
       window.robotGo = (id) => { if (!introDone) finishIntro(id); else window.goTo(id); };
       rebuildGraph();
       setupGraph();
@@ -1687,7 +1707,7 @@
           renderer.setClearColor("#F6F6F3");
           if (orbiting()) { placeOrbit(); renderer.render(scene, orbitCam); bbs.forEach((el) => el.style.display = "none"); }
           else { renderer.render(scene, eye); drawBoxes(); }
-          camTag.style.display = orbiting() ? "block" : "none";
+          camTag.style.opacity = orbiting() && time < ORBIT - FLY * 0.5 ? 1 : 0;
         }
 
         if (memDirty && now - saveAt > 1500) { save(); saveAt = now; memDirty = false; }
