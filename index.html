@@ -262,7 +262,7 @@
   </style>
   <script>
     // 첫 화면: 이름이 WebGL 조각으로 모이는 동안 진짜 글자는 숨김. 실패해도 3.5초 뒤 무조건 보임
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches && sessionStorage.getItem("nameSeen") !== "1") {
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       document.documentElement.classList.add("name-anim");
       window.__nameT = setTimeout(function () { document.documentElement.classList.remove("name-anim"); }, 4000);
     }
@@ -2011,7 +2011,7 @@
   <script type="module">
     import * as THREE from "three";
     const root = document.documentElement, h1 = document.querySelector(".site h1");
-    const done = () => { root.classList.remove("name-anim"); sessionStorage.setItem("nameSeen", "1"); };
+    const done = () => { root.classList.remove("name-anim"); };
     if (root.classList.contains("name-anim")) (document.fonts ? document.fonts.ready : Promise.resolve()).then(run).catch(done);
 
     function run() {
