@@ -283,7 +283,7 @@
     // 첫 화면: 이름이 WebGL 조각으로 모이는 동안 진짜 글자는 숨김. 실패해도 3.5초 뒤 무조건 보임
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       var fxOpen = true;                                         // 풀스크린 오프닝 (WebGL이 안 되면 바로 풀림)
-      document.documentElement.classList.add("fx-open"); setTimeout(function () { document.documentElement.classList.remove("fx-open"); }, 13500);
+      document.documentElement.classList.add("fx-open"); window.__fxT = setTimeout(function () { document.documentElement.classList.remove("fx-open"); }, 13500);
       document.documentElement.classList.add("name-anim");
       window.__nameT = setTimeout(function () { document.documentElement.classList.remove("name-anim"); }, fxOpen ? 15500 : 4000);
     }
@@ -491,7 +491,7 @@
       const SIG = new THREE.Color(css.getPropertyValue("--signal").trim());
       const UNSEEN = new THREE.Color("#DAD4CA");     // 로봇이 아직 못 본 물체 색
       // 폰이나 느린 기기에서는 해상도·그림자·조명 수를 줄여서 가볍게
-      const LITE = false;                                   // 필요하면 true로: 폰에서 해상도·그림자·조명 수를 줄임
+      const LITE = matchMedia("(pointer: coarse)").matches || (navigator.hardwareConcurrency || 8) <= 4 || /[?&]lite/.test(location.search);   // 폰·느린 기기: 해상도·그림자·조명 수를 줄임
       renderer.setPixelRatio(Math.min(devicePixelRatio, LITE ? 1.5 : 2));
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -782,7 +782,8 @@
           const fur = "#A88A58", white = "#F2E5CD", pink = "#E49A9A", dark = "#2A2018";
           const sleep = new THREE.Group(), walk = new THREE.Group(); g.add(sleep, walk);
           // 털 무늬: 등은 진하고, 옆구리엔 물결 줄무늬, 배는 하얗게 (공 모양: 위=등, 아래=배, 앞=u 0.5)
-          const FACE_TEX = new THREE.TextureLoader().load("assets/nobel-face.png"); FACE_TEX.colorSpace = THREE.SRGBColorSpace; FACE_TEX.anisotropy = 8;
+          let faceDone; window.__faceP = new Promise((r) => { faceDone = r; });   // 오프닝은 얼굴 그림이 다 받아진 뒤에 시작
+          const FACE_TEX = new THREE.TextureLoader().load("assets/nobel-face.webp", faceDone, undefined, faceDone); FACE_TEX.colorSpace = THREE.SRGBColorSpace; FACE_TEX.anisotropy = 8;
           // 털 무늬: 노벨이 그림과 같은 색과 붓 느낌(부드러운 가장자리의 굵은 줄 + 밝은 결)으로 그림
           const PAL = { back: "#7E6440", base: "#B39361", light: "#D2B27A", stripe: "rgba(84,64,38,0.78)", cream: "#F0E2C8" };
           function furTex(kind) {
@@ -1571,6 +1572,7 @@
       function arrive() {
         pathLine.visible = false;
         const t = state.target; state.target = null;
+        if (t === "hunt") { huntArrive(); save(); return; }
         const askO = t && t.startsWith("obj:") ? byId[t.slice(4)] : null;
         if (askO || (t && ROOMS[t] && ROOMS[t].frame)) {
           // 도착한 물체(Papers면 책장, 질문이면 그 물체)가 화면에 꽉 차도록 화각과 고개 각도를 정함
@@ -1592,7 +1594,7 @@
       }
       let askFocus = null;
       window.goTo = (id) => {
-        askFocus = null;
+        askFocus = null; hunt.on = false;
         history.replaceState(null, "", "#" + id);
         state.focus = 0;
         const r = ROOMS[id];
@@ -1661,7 +1663,7 @@
           const prog = 1 - state.spin / (state.spinAll || Math.PI * 2);   // 천천히 출발해서 천천히 멈춤
           const s = Math.min(state.spin, dt * Math.max(0.25, 1.8 * Math.sin(Math.PI * prog)));
           state.h = wrap(state.h + s); state.spin -= s;
-          if (state.spin <= 0) { say("Ready."); if (window.__afterIntro) window.__afterIntro(); }
+          if (state.spin <= 0) { if (hunt.on && hunt.phase === "scan") huntScanDone(); else { say("Ready."); if (window.__afterIntro) window.__afterIntro(); } }
         } else if (state.path.length && catInWay(dt)) {     // 노벨이가 바로 앞을 지나가는 중: 멈춰서 기다림
           state.v = 0;
         } else if (state.path.length) {
@@ -2129,6 +2131,8 @@
         q = q.trim(); if (!q) return;
         if (!introDone) { introDone = true; clearTimeout(introTimer); window.__afterIntro = null; perceiving = true; state.spin = 0; }
         const o = interpret(q);
+        hunt.on = false;
+        if (o === cat) { startHunt(); return; }
         if (!o) { askAns.innerHTML = `I don't know that one yet. Try <b>cat</b>, <b>desk</b>, <b>globe</b> or <b>my first paper</b>.`; say("I don't understand."); return; }
         const { gx, gz, face } = standFor(o);
         askFocus = o; state.focus = 0;
@@ -2140,6 +2144,7 @@
         state.face = face;
       }
       function askDone(o) {
+        if (o === cat && hunt.on) { huntArrive(); return; }
         askAns.innerHTML = `Here it is: <b>${o.caption}</b>.`;
         say(`Found the ${o.cls}.`);
       }
@@ -2178,14 +2183,15 @@
       if (root.classList.contains("fx-open")) {
         const ov = document.createElement("div"); ov.className = "fx-ov";
         const r2 = new THREE.WebGLRenderer({ antialias: true });
-        r2.setPixelRatio(Math.min(devicePixelRatio, LITE ? 1.5 : 2));
+        r2.setPixelRatio(Math.min(devicePixelRatio, LITE ? 1 : 1.25));        // 화면 전체를 그리는 오프닝은 해상도를 낮춰 가볍게
         r2.shadowMap.enabled = true; r2.shadowMap.type = THREE.PCFSoftShadowMap;
         r2.toneMapping = renderer.toneMapping; r2.toneMappingExposure = renderer.toneMappingExposure;
         r2.setClearColor(BG);
         ov.appendChild(r2.domElement); document.body.appendChild(ov);
         const cam2 = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 100);
         cam2.layers.enable(OVERLAY);                         // 위에서 보는 낮은 벽과 로봇도 보이게
-        const T0 = 3.2, TB = 3.2, T1 = 2.4, T2 = 1.4, t0 = performance.now() + (T0 + TB) * 1000;   // 노벨이 클로즈업 → 집 한 바퀴 → 카드로
+        const T0 = 3.2, TB = 3.2, T1 = 2.4, T2 = 1.4;
+        let clock = -(T0 + TB), lastNow = 0;                 // 프레임마다 최대 1/30초씩만 흐르는 시계: 로딩으로 버벅여도 장면을 건너뛰지 않음   // 노벨이 클로즈업 → 집 한 바퀴 → 카드로
         const nob = byId.cat, nh = -nob.g.rotation.y, head = new THREE.Vector3(nob.x + Math.cos(nh) * 0.24, 0.3, nob.z + Math.sin(nh) * 0.24);
         const side = nh + 0.15, cq = new THREE.Quaternion(), oq = new THREE.Quaternion(), cp = new THREE.Vector3();
         function closePose(k) {                               // 노벨이 얼굴 앞에서 천천히 뒤로 물러남
@@ -2207,8 +2213,9 @@
         // 오프닝 동안은 집 전체를 원래 색으로 보여 주고, 카드로 들어가면서 '아직 못 본' 색으로 빠짐
         const paint = (k) => { for (const o of objects) if (!o.seen) for (const m of o.meshes) m.material.color.copy(m.userData.real).lerp(UNSEEN, k); };
         paint(0);
-        (function tick(now) {
-          const t = (now - t0) / 1000;
+        function tick(now) {
+          clock += lastNow ? Math.min((now - lastNow) / 1000, 1 / 30) : 0; lastNow = now;
+          const t = clock;
           paint(t < T1 ? 0 : Math.min(1, (t - T1) / T2));
           let x = 0, y = 0, w = innerWidth, h = innerHeight;
           const tc = t + T0 + TB;
@@ -2242,7 +2249,17 @@
           root.classList.remove("fx-open", "fx-reveal"); dispatchEvent(new Event("fx-open-done"));
           ov.style.transition = "opacity .35s"; ov.style.opacity = "0";
           setTimeout(() => { ov.remove(); r2.dispose(); }, 400);
-        })(t0);
+        }
+        // 무거운 첫 로딩(얼굴 그림, 셰이더 준비)이 끝난 뒤 시작. 안전 타이머도 그때부터 다시 잼
+        const ready = Promise.race([window.__faceP || Promise.resolve(), new Promise((r) => setTimeout(r, 6000))]);
+        ready.then(() => {
+          closePose(0); cam2.aspect = innerWidth / innerHeight; cam2.updateProjectionMatrix();
+          r2.setSize(innerWidth, innerHeight, false); r2.compile(scene, cam2); r2.render(scene, cam2);
+          const total = (T0 + TB + T1 + T2) * 1000;
+          clearTimeout(window.__fxT); window.__fxT = setTimeout(() => root.classList.remove("fx-open"), total + 4000);
+          if (window.__nameT) { clearTimeout(window.__nameT); window.__nameT = setTimeout(() => root.classList.remove("name-anim"), total + 6000); }
+          requestAnimationFrame(() => requestAnimationFrame(tick));
+        });
       }
 
       const QS = new URLSearchParams(location.search);
@@ -2441,13 +2458,78 @@
         addLog(from === cat.room ? `Nobel moved within ${ROOMS[from].name}` : `Nobel moved: ${ROOMS[from].name} → ${ROOMS[cat.room].name}`, "obj", { x: cat.ex, z: cat.ez }, cat.sig);
         memDirty = true;
       }
-      if (/[?&]debug/.test(location.search)) window.__dbg = { cat, state, follow, get track() { return catTrack; }, walk: () => { catNext = 0; },
+      if (/[?&]debug/.test(location.search)) window.__dbg = { cat, state, follow, get track() { return catTrack; }, get hunt() { return hunt; }, walk: () => { catNext = 0; },
         shot(az, el, d = 0.95) {                              // 테스트용: 노벨이를 원하는 방향에서 찍음
           const R = this._r ||= new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(520, 520); R.toneMapping = renderer.toneMapping; R.shadowMap.enabled = true;
           const c = new THREE.PerspectiveCamera(35, 1, 0.05, 20), h = -cat.g.rotation.y + az;
           c.position.set(cat.x + Math.cos(h) * Math.cos(el) * d, 0.16 + Math.sin(el) * d, cat.z + Math.sin(h) * Math.cos(el) * d);
           c.lookAt(cat.x, 0.16, cat.z); for (const m of cat.meshes) m.material.color.copy(m.userData.real); R.render(scene, c); return R.domElement.toDataURL("image/png");
         } };
+      // "노벨이 어디 있어?": 기억한 자리로 가서 눈으로 확인. 없으면 둘러보고 다른 방을 차례로 찾음.
+      // 걷는 중이면 멈출 때까지 따라가고, 멈추면 다가가서 보여 줌. 벽 너머는 본 것으로 치지 않음
+      const hunt = { on: false, phase: "", spots: [], ax: 0, az: 0, msg: "" };
+      const SPOTS = [[-4.0, -1.25], [0.0, -1.25], [4.0, -1.25], [-3.0, 2.75], [3.0, 2.75]];
+      const huntSay = (html, line) => { if (hunt.msg !== html) { hunt.msg = html; askAns.innerHTML = html; if (line) say(line); } };
+      function huntGo(x, z, phase) {
+        const [i, j] = nearestFree(...cellOf(x, z)); hunt.phase = phase;
+        state.focus = 0; state.face = null; state.wait = 0; state.spin = 0;
+        setPath(plan([state.x, state.z], [ccx(i), ccz(j)]), "hunt");
+      }
+      function startHunt() {
+        hunt.on = true; hunt.msg = ""; askFocus = cat; state.focus = 0;
+        hunt.spots = SPOTS.slice().sort((a, b) => Math.hypot(a[0] - state.x, a[1] - state.z) - Math.hypot(b[0] - state.x, b[1] - state.z));
+        if (visible(cat)) { huntTick(); if (hunt.phase) return; }
+        if (cat.seen) {
+          huntSay(`I last saw <b>Nobel</b> in ${roomName(roomAt(cat.ex, cat.ez))} (${ago(cat.lastObs)}). Going to check…`, "Going to where I last saw Nobel.");
+          const dx = state.x - cat.ex, dz = state.z - cat.ez, L = Math.hypot(dx, dz) || 1;
+          huntGo(cat.ex + dx / L * 1.1, cat.ez + dz / L * 1.1, "goto");
+        } else { huntSay(`I haven't seen <b>Nobel</b> yet. Let me look around…`, "Looking for Nobel…"); huntNext(); }
+      }
+      function huntNext() {                                   // 아직 안 본 곳 중 가장 가까운 곳으로
+        const sp = hunt.spots.shift();
+        if (!sp) { hunt.on = false; askFocus = null; huntSay(`I looked everywhere but couldn't find <b>Nobel</b> right now. Cats…`, "Couldn't find Nobel."); return; }
+        huntGo(sp[0], sp[1], "search");
+      }
+      function huntArrive() {
+        if (!hunt.on) return;
+        if (visible(cat)) { huntTick(); if (hunt.phase === "approach") huntFound(); return; }
+        if (hunt.phase === "approach") { hunt.phase = ""; huntTick(); return; }   // 다가가는 사이 시야에서 사라짐
+        if (hunt.phase === "goto") huntSay(`<b>Nobel</b> isn't where I last saw it. Looking around…`, "Nobel isn't here anymore.");
+        hunt.spots = hunt.spots.filter(([x, z]) => Math.hypot(x - state.x, z - state.z) > 1.5);
+        hunt.phase = "scan"; state.focus = 0; state.spin = state.spinAll = Math.PI * 2;
+      }
+      function huntScanDone() { if (!visible(cat)) huntNext(); }
+      function huntFound() {
+        hunt.on = false; hunt.phase = "";
+        const nb = objects.filter(p => p !== cat && !p.walkable && p.room === cat.room && p.cls !== "rug").sort((a, b) => Math.hypot(a.x - cat.x, a.z - cat.z) - Math.hypot(b.x - cat.x, b.z - cat.z))[0];
+        const by = nb && Math.hypot(nb.x - cat.x, nb.z - cat.z) < 1.4 ? ` by the ${nb.cls}` : "";
+        hunt.msg = ""; askAns.innerHTML = `Here it is: <b>Nobel, the POSTECH campus cat</b>, ${cat.g.userData.cat.walk.visible ? "standing" : "napping"}${by} in ${roomName(cat.room)}.`;
+        say("Found Nobel.");
+      }
+      function huntTick() {
+        if (!hunt.on || !perceiving) return;
+        const see = visible(cat), walking = catPath.length > 0 && catWake >= 1;
+        if (see && walking) {                                   // 걸어가는 중: 길을 버리고 일정 거리 두고 따라감
+          if (hunt.phase !== "follow") {
+            hunt.phase = "follow"; state.path = []; state.target = null; state.face = null; state.wait = 0; state.spin = 0; state.focus = 0; pathLine.visible = false;
+            huntSay(`There's <b>Nobel</b>, walking in ${roomName(cat.room)}. Following it…`, "Nobel is on the move. Following…");
+          }
+          return;
+        }
+        if (see) {                                              // 멈춰 있는 노벨이를 봄: 앞으로 다가가서 보여 줌
+          if (hunt.phase === "approach" && Math.hypot(hunt.ax - cat.x, hunt.az - cat.z) < 0.4) return;
+          hunt.phase = "approach"; hunt.ax = cat.x; hunt.az = cat.z;
+          huntSay(`I see <b>Nobel</b> in ${roomName(cat.room)}. Going closer…`, "I see Nobel.");
+          const { gx, gz, face } = standFor(cat), d = Math.hypot(cat.x - state.x, cat.z - state.z);
+          if (d < 1.7) { state.path = []; state.target = "obj:cat"; state.face = Math.atan2(cat.z - state.z, cat.x - state.x); state.wait = 0; state.spin = 0; }
+          else { setPath(plan([state.x, state.z], [gx, gz]), "obj:cat"); state.face = face; }
+          return;
+        }
+        if (hunt.phase === "follow" && !catTrack) {             // 따라가다 놓침: 마지막으로 본 자리로 가서 다시 찾음
+          huntSay(`Lost sight of <b>Nobel</b>. Checking where it went…`, "Lost Nobel. Checking…");
+          huntGo(cat.ex, cat.ez, "goto");
+        }
+      }
       function catTick(dt) {
         if (!introDone || reduce) return;
         if (!catPath.length && time > catNext) {             // 다른 방의 자리로 산책 시작
@@ -2585,6 +2667,7 @@
         const dt = document.documentElement.classList.contains("fx-open") ? 0 : Math.min((now - last) / 1000, 0.05); last = now; time += dt;   // 오프닝 동안 로봇은 기다림
         step(dt);
         catTick(dt);
+        huntTick();
 
         idPass(false);
         for (const o of objects) {
