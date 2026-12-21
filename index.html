@@ -62,9 +62,11 @@
     .fx-open.fx-reveal .wrap { opacity: 1; }
     .fx-ov { position: fixed; inset: 0; z-index: 100; background: var(--bg); pointer-events: none; }
     .fx-ov canvas { position: absolute; display: block; }
-    .fx-name { position: absolute; left: 6%; bottom: 9%; z-index: 2; text-align: left; color: var(--ink); opacity: 0; pointer-events: none; }
-    .fx-name b { display: block; font-size: 3rem; letter-spacing: -0.01em; }
-    .fx-name span { display: block; margin-top: 0.2rem; font-size: 1.125rem; color: var(--muted); }
+    .fx-name { position: absolute; left: 71%; top: 34%; z-index: 2; text-align: left; color: var(--ink); opacity: 0; pointer-events: none; background: rgba(255, 253, 248, 0.94); border-radius: 16px; padding: 0.75rem 1.2rem 0.85rem; box-shadow: 0 6px 24px rgba(60, 40, 20, 0.18); }
+    .fx-name::before { content: ""; position: absolute; left: -10px; top: 1.7rem; border: 10px solid transparent; border-left: 0; border-right-color: rgba(255, 253, 248, 0.94); }
+    .fx-name b { display: block; font-size: 3.4rem; line-height: 1.1; letter-spacing: -0.01em; }
+    .fx-name span { display: block; margin-top: 0.15rem; font-size: 1.35rem; font-weight: 600; color: #8A5A2B; }
+    @media (max-width: 700px) { .fx-name { left: 50%; top: auto; bottom: 8%; transform: translateX(-50%); } .fx-name::before { display: none; } .fx-name b { font-size: 2rem; } }
     .role { margin: 0.35rem 0 0; color: var(--muted); font-size: 1rem; }
     .menu { display: flex; gap: 0.4rem; flex-wrap: nowrap; }
     .btn {
