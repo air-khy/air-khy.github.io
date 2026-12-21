@@ -2211,6 +2211,7 @@
         cam2.layers.enable(OVERLAY);                         // 위에서 보는 낮은 벽과 로봇도 보이게
         const T0 = 3.2, TB = 3.2, T1 = 2.4, T2 = 1.4;
         let clock = -(T0 + TB), lastNow = 0;                 // 프레임마다 최대 1/30초씩만 흐르는 시계: 로딩으로 버벅여도 장면을 건너뛰지 않음   // 노벨이 클로즈업 → 집 한 바퀴 → 카드로
+        if (/[?&]debug/.test(location.search)) window.__fxClock = (v) => { clock = v; };
         const nob = byId.cat, nh = -nob.g.rotation.y, head = new THREE.Vector3(nob.x + Math.cos(nh) * 0.24, 0.3, nob.z + Math.sin(nh) * 0.24);
         const side = nh + 0.15, cq = new THREE.Quaternion(), oq = new THREE.Quaternion(), cp = new THREE.Vector3();
         function closePose(k) {                               // 노벨이 얼굴 앞에서 천천히 뒤로 물러남
@@ -2218,7 +2219,7 @@
           cam2.position.set(head.x + Math.cos(side) * d, 0.34 + k * 0.22, head.z + Math.sin(side) * d);
           cam2.lookAt(head.x, 0.22 + k * 0.03, head.z);
         }
-        const tag = document.createElement("div"); tag.className = "fx-name";
+        let tagR0 = 0; const tag = document.createElement("div"); tag.className = "fx-name";
         tag.innerHTML = "<b>Nobel</b><span>POSTECH's campus cat</span>"; ov.appendChild(tag);
         const ease = (x) => Math.sin(x * Math.PI / 2);          // 일정한 속도로 날다가 카드에 들어갈 때만 부드럽게 멈춤
         const target = new THREE.Vector3(0, 0.4, 0), endPos = new THREE.Vector3(), endQ = new THREE.Quaternion(), q0 = new THREE.Quaternion();
@@ -2238,7 +2239,7 @@
           paint(t < T1 ? 0 : Math.min(1, (t - T1) / T2));
           let x = 0, y = 0, w = innerWidth, h = innerHeight;
           const tc = t + T0 + TB;
-          tag.style.opacity = tc < 0.3 ? tc / 0.3 : tc < T0 ? 1 : Math.max(0, 1 - (tc - T0) / 1.2);
+          tag.style.opacity = tc < 0.3 ? tc / 0.3 : tc < T0 ? 1 : Math.max(0, 1 - (tc - T0) / 2.4);
           if (tc < T0) closePose(tc / T0);
           else if (t < 0) {                                   // 노벨이에서 보던 방향 그대로 뒤로·위로 줌아웃 → 집 전체
             const k = (tc - T0) / TB, e = k * k * (3 - 2 * k), H0 = new THREE.Vector3(head.x, 0.25, head.z);
@@ -2262,6 +2263,14 @@
             ov.style.background = `rgba(252,251,248,${1 - u})`;
           }
           Object.assign(r2.domElement.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
+          if (tc < T0 + 2.4 && innerWidth > 700) {             // 이름표가 노벨이 얼굴 옆에 붙어서 같이 작아지며 멀어짐
+            cam2.aspect = w / h; cam2.updateProjectionMatrix(); cam2.updateMatrixWorld();
+            const R = new THREE.Vector3().setFromMatrixColumn(cam2.matrixWorld, 0);
+            const P = (v) => v.project(cam2), c = P(new THREE.Vector3(head.x, 0.3, head.z)), e = P(new THREE.Vector3(head.x, 0.3, head.z).addScaledVector(R, 0.09));
+            const rp = Math.abs(e.x - c.x) * w / 2, sx = (c.x + 1) / 2 * w + x + rp * 1.15, sy = (1 - c.y) / 2 * h + y - rp * 0.35;
+            if (!tagR0) tagR0 = rp;
+            Object.assign(tag.style, { left: sx + "px", top: sy + "px", transformOrigin: "0 0", transform: `scale(${Math.max(0.05, rp / tagR0).toFixed(3)})` });
+          }
           r2.setSize(w, h, false); cam2.aspect = w / h; cam2.updateProjectionMatrix();
           r2.render(scene, cam2);
           if (t < T1 + T2) return requestAnimationFrame(tick);
