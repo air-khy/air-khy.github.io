@@ -24,7 +24,7 @@
 
   <style>
     :root {
-      --bg: #FCFBF8;          /* 아주 옅은 따뜻한 흰색: 3D 집의 나무·크림 톤과 맞춤 */
+      --bg: #FFFFFF;          /* 흰 배경 */
       --paper: #F4F0E8;
       --ink: #1C1A17;
       --text: #2B2824;
@@ -45,10 +45,10 @@
     }
     a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
     a:hover { color: var(--signal); }
-    .content .intro p a { font-weight: 500; color: #1F3BC4; text-decoration-color: rgba(45, 75, 240, 0.3); text-decoration-thickness: 2px; text-underline-offset: 0.22em; transition: color .15s, text-decoration-color .15s; }   /* 소개 글 링크는 살짝 강조 */
+    .content .intro p a { font-weight: 500; color: var(--ink); text-decoration-color: rgba(28, 26, 23, 0.28); text-decoration-thickness: 1px; text-underline-offset: 0.24em; transition: color .15s, text-decoration-color .15s; }   /* 소개 글 링크: 검정 글씨 + 옅은 밑줄, 올리면 진해짐 */
     .content .intro p { line-height: 1.8; margin: 0 0 1.15em; }   /* 소개는 여유 있게 */
     .content .intro p.prev { color: var(--muted); font-size: 0.95em; }
-    .content .intro p a:hover { color: var(--signal); text-decoration-color: var(--signal); }
+    .content .intro p a:hover { color: var(--signal); text-decoration-color: currentColor; }
     button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
     :focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
 
