@@ -1036,7 +1036,8 @@
         const fz = facing * 0.056;
         const add = (geo, mat, px, py, pz) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); g.add(m); return m; };
         add(new THREE.BoxGeometry(w + 0.1, 0.8, 0.02), frameMat, 0, 1.3, fz);
-        add(new THREE.BoxGeometry(w - 0.04, 0.7, 0.01), glassMat, 0, 1.3, fz + facing * 0.012);
+        const gl = add(new THREE.PlaneGeometry(w - 0.04, 0.7), glassMat, 0, 1.3, fz + facing * 0.012);   // 유리는 방 안쪽에서만 보임(밖에서 보면 밤에 검은 판처럼 떠 보여서)
+        if (facing < 0) gl.rotation.y = Math.PI;
         add(new THREE.BoxGeometry(0.04, 0.72, 0.02), frameMat, 0, 1.3, fz + facing * 0.02);
         add(new THREE.BoxGeometry(w + 0.18, 0.04, 0.08), frameMat, 0, 0.9, fz + facing * 0.03);   // 창턱
         for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.16, 1.05, 0.03), curtainMat, sx * (w / 2 + 0.12), 1.22, fz + facing * 0.05);   // 커튼
@@ -2205,6 +2206,16 @@
       /* =========================================================
          14. 풀스크린 오프닝
          ========================================================= */
+      // 벽에 건 그림·포스터는 앞면이 보이는 쪽에서만 그림. 집 밖에서 보면 뒷면이 검은 네모로 떠 보여서 숨김
+      const wallHung = objects.filter((o) => o.box.min.y > 0.6 && ["painting", "poster", "mirror", "whiteboard"].includes(o.cls));
+      const camW = new THREE.Vector3();
+      scene.onBeforeRender = (r, sc, cam) => {
+        cam.getWorldPosition(camW);
+        for (const o of wallHung) {
+          const ry = o.g.rotation.y, fx = Math.sin(ry), fz = Math.cos(ry);
+          o.g.visible = (camW.x - o.x) * fx + (camW.z - o.z) * fz > 0;
+        }
+      };
       const renderOverview = () => renderer.render(scene, camera);
       const root = document.documentElement;
 
