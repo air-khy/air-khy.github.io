@@ -2283,7 +2283,7 @@
         // 무거운 첫 로딩(얼굴 그림, 셰이더 준비)이 끝난 뒤 시작. 안전 타이머도 그때부터 다시 잼
         const ready = Promise.race([window.__faceP || Promise.resolve(), new Promise((r) => setTimeout(r, 6000))]);
         ready.then(() => {
-          closePose(0); cam2.aspect = innerWidth / innerHeight; cam2.updateProjectionMatrix();
+          if (NOBEL_INTRO) closePose(0); else orbitPose(0); cam2.aspect = innerWidth / innerHeight; cam2.updateProjectionMatrix();
           r2.setSize(innerWidth, innerHeight, false); r2.compile(scene, cam2); r2.render(scene, cam2);
           const total = (T0 + TB + T1 + T2) * 1000;
           clearTimeout(window.__fxT); window.__fxT = setTimeout(() => root.classList.remove("fx-open"), total + 4000);
