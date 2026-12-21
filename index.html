@@ -2209,7 +2209,9 @@
         ov.appendChild(r2.domElement); document.body.appendChild(ov);
         const cam2 = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 100);
         cam2.layers.enable(OVERLAY);                         // 위에서 보는 낮은 벽과 로봇도 보이게
-        const T0 = 3.2, TB = 3.2, T1 = 2.4, T2 = 1.4;
+        // 노벨이 인트로(클로즈업 → 줌아웃)는 꺼 둠. 다시 켜려면 NOBEL_INTRO = true
+        const NOBEL_INTRO = false;
+        const T0 = NOBEL_INTRO ? 3.2 : 0, TB = NOBEL_INTRO ? 3.2 : 0, T1 = 2.4, T2 = 1.4;
         let clock = -(T0 + TB), lastNow = 0;                 // 프레임마다 최대 1/30초씩만 흐르는 시계: 로딩으로 버벅여도 장면을 건너뛰지 않음   // 노벨이 클로즈업 → 집 한 바퀴 → 카드로
         if (/[?&]debug/.test(location.search)) window.__fxClock = (v) => { clock = v; };
         const nob = byId.cat, nh = -nob.g.rotation.y, head = new THREE.Vector3(nob.x + Math.cos(nh) * 0.24, 0.3, nob.z + Math.sin(nh) * 0.24);
@@ -2220,7 +2222,7 @@
           cam2.lookAt(head.x, 0.22 + k * 0.03, head.z);
         }
         let tagR0 = 0; const tag = document.createElement("div"); tag.className = "fx-name";
-        tag.innerHTML = "<b>Nobel</b><span>POSTECH's campus cat</span>"; ov.appendChild(tag);
+        tag.innerHTML = "<b>Nobel</b><span>POSTECH's campus cat</span>"; if (NOBEL_INTRO) ov.appendChild(tag);
         const ease = (x) => Math.sin(x * Math.PI / 2);          // 일정한 속도로 날다가 카드에 들어갈 때만 부드럽게 멈춤
         const target = new THREE.Vector3(0, 0.4, 0), endPos = new THREE.Vector3(), endQ = new THREE.Quaternion(), q0 = new THREE.Quaternion();
         const p0 = new THREE.Vector3();
