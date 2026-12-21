@@ -46,6 +46,8 @@
     a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
     a:hover { color: var(--signal); }
     .content .intro p a { font-weight: 500; color: #1F3BC4; text-decoration-color: rgba(45, 75, 240, 0.3); text-decoration-thickness: 2px; text-underline-offset: 0.22em; transition: color .15s, text-decoration-color .15s; }   /* 소개 글 링크는 살짝 강조 */
+    .content .intro p { line-height: 1.8; margin: 0 0 1.15em; }   /* 소개는 여유 있게 */
+    .content .intro p.prev { color: var(--muted); font-size: 0.95em; }
     .content .intro p a:hover { color: var(--signal); text-decoration-color: var(--signal); }
     button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
     :focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
@@ -322,7 +324,8 @@
             <div class="photo" aria-hidden="true"><span>HK</span><img src="profile.jpg" alt="" onerror="this.remove()"></div>
             <div>
               <!-- ✏️ 소개 -->
-              <p>I am a Ph.D. student at <a href="https://postech.ac.kr/eng">POSTECH</a> in the <a href="https://ai.postech.ac.kr/">Graduate School of Artificial Intelligence (GSAI)</a>. I am part of the <a href="https://nlp.postech.ac.kr/">POSTECH NLP Group</a> and work in the <a href="https://sites.google.com/view/language-intelligence-lab/home">Language &amp; Intelligence Lab</a> under the guidance of <a href="https://hyounghk.github.io/"><span class="nw">Prof. Hyounghun Kim</span></a>. Before joining POSTECH, I received my B.S. from the <a href="https://aisw.jnu.ac.kr/aisw/index.do">School of Artificial Intelligence</a> at Chonnam National University, where I conducted undergraduate research in the <a href="https://sites.google.com/view/cvl-jnu">Computer Vision Lab</a> under the guidance of <span class="nw">Prof. Yeong-Jun Cho</span>.</p>
+              <p>I am a Ph.D. student at <a href="https://ai.postech.ac.kr/">POSTECH GSAI</a>, advised by <a href="https://hyounghk.github.io/"><span class="nw">Prof. Hyounghun Kim</span></a> in the <a href="https://sites.google.com/view/language-intelligence-lab/home">Language &amp; Intelligence Lab</a>.</p>
+              <p class="prev">Before that, I received my B.S. in AI from Chonnam National University, working in the <a href="https://sites.google.com/view/cvl-jnu">Computer Vision Lab</a>.</p>
               <p>My research focuses on embodied agents that see and remember. I study how robots build spatial memory from RGB observations, organize it into maps of objects and places, and use it with language to find and act on what they have seen. I am also interested in video understanding: following and remembering what happens in a scene over time.</p>
             </div>
           </div>
