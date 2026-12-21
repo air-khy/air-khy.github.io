@@ -1630,14 +1630,30 @@
         pose();
       }
       // 로봇이 노벨이를 피함(고양이는 로봇을 신경 쓰지 않음)
-      const dodge = { at: -9 };
+      const dodge = { at: -9, cap: Infinity, pass: -9 };
+      // 노벨이 주변을 잠깐 막고 돌아가는(앞지르는) 길 찾기. 노벨이가 가는 쪽 앞도 조금 더 막음
+      function passCat(c, r) {
+        const goal = state.path[state.path.length - 1], ch = -c.g.rotation.y, tmp = [];
+        const ox = c.x + Math.cos(ch) * 0.15, oz = c.z + Math.sin(ch) * 0.15, [ci, cj] = cellOf(ox, oz), R = Math.ceil(r / RES) + 1;
+        for (let dj = -R; dj <= R; dj++) for (let di = -R; di <= R; di++) {
+          const a = ci + di, b = cj + dj, k = b * GW + a;
+          if (a < 0 || b < 0 || a >= GW || b >= GH || blocked[k] || Math.hypot(di, dj) * RES > r) continue;
+          if (Math.hypot(ccx(a) - state.x, ccz(b) - state.z) < 0.25) continue;   // 로봇이 서 있는 칸은 막지 않음
+          blocked[k] = 1; tmp.push(k);
+        }
+        const np = search([state.x, state.z], goal, blocked);
+        for (const k of tmp) blocked[k] = 0;
+        if (!np) return false;
+        let L = 0; for (let i = 1; i < np.length; i++) L += Math.hypot(np[i][0] - np[i - 1][0], np[i][1] - np[i - 1][1]);
+        if (L > remaining() + 2.5) return false;                // 너무 멀리 돌아가야 하면 포기
+        state.path = np.slice(1); return true;
+      }
       function catInWay(dt) {
+        dodge.cap = Infinity;
         const c = byId.cat; if (!c || !c.g.userData.cat.walk.visible) return false;   // 자는 노벨이는 길 지도에 이미 막혀 있음
         const cx = c.x - state.x, cz = c.z - state.z, cd = Math.hypot(cx, cz);
         const ahead = (cx * Math.cos(state.h) + cz * Math.sin(state.h)) > 0;
-        if (cd < 0.65 && ahead) return true;                   // 코앞이면 일단 멈춤
-        if (time - dodge.at < 0.5) return false;
-        dodge.at = time;
+        const same = Math.cos(-c.g.rotation.y - state.h) > 0.3;   // 노벨이가 로봇과 같은 쪽으로 걸어가는 중
         let px = state.x, pz = state.z, along = 0, hit = false;  // 앞으로 2m 안의 길이 노벨이 0.5m 안을 지나는지
         for (const [x, z] of state.path) {
           const n = Math.ceil(Math.hypot(x - px, z - pz) / 0.1);
@@ -1645,16 +1661,17 @@
           px = x; pz = z; if (along >= 2) break;
         }
         if (!hit) return false;
-        const goal = state.path[state.path.length - 1], [ci, cj] = cellOf(c.x, c.z), tmp = [];
-        for (let dj = -6; dj <= 6; dj++) for (let di = -6; di <= 6; di++) {   // 노벨이 주변 0.55m를 잠깐 막고 돌아가는 길 찾기
-          const a = ci + di, b = cj + dj, k = b * GW + a;
-          if (a < 0 || b < 0 || a >= GW || b >= GH || blocked[k] || Math.hypot(di, dj) * RES > 0.55) continue;
-          blocked[k] = 1; tmp.push(k);
+        if (time - dodge.at >= 0.4) {                          // 옆으로 비켜서 앞질러 감 (넉넉하게 → 좁게 순서로 시도)
+          dodge.at = time;
+          if (passCat(c, 0.5) || passCat(c, 0.38)) { dodge.pass = time; return false; }
+          dodge.pass = -9;
         }
-        const np = search([state.x, state.z], goal, blocked);
-        for (const k of tmp) blocked[k] = 0;
-        if (np) { state.path = np.slice(1); return false; }
-        return cd < 1.0;                                       // 돌아갈 길이 없으면 가까울 때만 기다림
+        if (time - dodge.pass < 0.6) return false;             // 비켜 가는 길 위: 속도 줄이지 않고 그대로 앞지름
+        if (same && ahead) {                                   // 앞지를 틈이 없으면 멈추지 않고 노벨이 속도로 뒤따름
+          dodge.cap = cd > 0.9 ? 0.6 : cd > 0.6 ? 0.3 : 0;
+          return cd < 0.45;
+        }
+        return cd < (ahead ? 1.0 : 0.65);                      // 가로질러 가는 노벨이: 지나갈 때까지 잠깐 기다림
       }
       function stepMove(dt) {
         state.look += (state.focus - state.look) * Math.min(1, dt * 2.2);
@@ -1675,7 +1692,7 @@
             state.h = wrap(state.h + Math.sign(diff) * Math.min(Math.abs(diff), TURN * dt * Math.min(1, Math.abs(diff) * 2 + 0.3)));
           } else {
             state.h = wrap(state.h + diff * Math.min(1, dt * 9));
-            const vmax = Math.min(state.vtrip, Math.sqrt(2 * state.acc * Math.max(remaining(), 0)) + 0.05);
+            const vmax = Math.min(state.vtrip, dodge.cap, Math.sqrt(2 * state.acc * Math.max(remaining(), 0)) + 0.05);
             const corner = state.path.length > 1 ? Math.max(0.6, Math.cos(diff)) : 1;
             state.v = Math.min(vmax * corner, state.v + state.acc * dt);
             const mv = Math.min(d, state.v * dt);
@@ -2458,7 +2475,7 @@
         addLog(from === cat.room ? `Nobel moved within ${ROOMS[from].name}` : `Nobel moved: ${ROOMS[from].name} → ${ROOMS[cat.room].name}`, "obj", { x: cat.ex, z: cat.ez }, cat.sig);
         memDirty = true;
       }
-      if (/[?&]debug/.test(location.search)) window.__dbg = { cat, state, follow, get track() { return catTrack; }, get hunt() { return hunt; }, walk: () => { catNext = 0; },
+      if (/[?&]debug/.test(location.search)) window.__dbg = { cat, state, follow, get track() { return catTrack; }, get hunt() { return hunt; }, go: (x, z) => setPath(plan([state.x, state.z], [x, z]), null), get cg() { return catGoal; }, get cp() { return catPath.length; }, walk: () => { catNext = 0; },
         shot(az, el, d = 0.95) {                              // 테스트용: 노벨이를 원하는 방향에서 찍음
           const R = this._r ||= new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(520, 520); R.toneMapping = renderer.toneMapping; R.shadowMap.enabled = true;
           const c = new THREE.PerspectiveCamera(35, 1, 0.05, 20), h = -cat.g.rotation.y + az;
