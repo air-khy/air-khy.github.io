@@ -2815,9 +2815,11 @@
       let running = false;
       function kick() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
 
+      let nextDraw = 0;
       function frame(now) {
         if (!onScreen || document.hidden) { running = false; return; }
-        if (now - last < 1000 / 32) { requestAnimationFrame(frame); return; }   // 초당 30장까지만 그림: 화면은 거의 같고 GPU 부담은 절반
+        if (now < nextDraw - 4) { requestAnimationFrame(frame); return; }      // 초당 24장까지만 그림: GPU 부담을 줄임
+        nextDraw = Math.max(nextDraw + 1000 / 24, now);
         const dt = document.documentElement.classList.contains("fx-open") ? 0 : Math.min((now - last) / 1000, 0.05); last = now; time += dt;   // 오프닝 동안 로봇은 기다림
         step(dt);
         catTick(dt);
