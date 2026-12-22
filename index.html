@@ -539,6 +539,7 @@
 
   <script type="module">
     await window.__contentReady;                       // 글과 사진이 먼저 다 뜬 뒤에 3D를 받음
+    await new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 300)));   // 브라우저가 한가할 때 시작
     const THREE = await import("three");
     const { RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js");
 
@@ -2896,7 +2897,25 @@
         requestAnimationFrame(frame);
       }
       document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); });
-      gpuReady = true; kick();
+      // 셰이더 준비를 물체 단위로 잘게 나눠 함: 사이사이 브라우저가 클릭·스크롤을 처리할 수 있음
+      {
+        const items = []; scene.traverse((o) => { if (o.isMesh || o.isLine || o.isPoints || o.isSprite) items.push(o); });
+        let k = 0; const par = renderer.extensions.has("KHR_parallel_shader_compile");
+        const start = () => { if (!gpuReady) { gpuReady = true; kick(); } };
+        const slice = () => {
+          const t = performance.now();
+          try {
+            while (k < items.length && performance.now() - t < 8) {
+              const it = items[k++]; renderer.compile(it, camera, scene);
+              if (!par) for (const m of [].concat(it.material || [])) { const pr = renderer.properties.get(m).currentProgram; if (pr) pr.getUniforms(); }   // 여기서 바로 완성시켜 한 번에 몰리지 않게
+            }
+          } catch (e) { k = items.length; }
+          if (k < items.length) { setTimeout(slice, 0); return; }
+          // 브라우저가 백그라운드 컴파일을 지원하면 끝날 때까지 잠깐 기다림(최대 2초), 아니면 바로 시작
+          if (renderer.compileAsync) { renderer.compileAsync(scene, camera).then(start, start); setTimeout(start, 2000); } else start();
+        };
+        setTimeout(slice, 0);
+      }
     }
   </script>
   <!-- 첫 화면: 이름이 흩어진 조각에서 모여 글자가 됨 -->
