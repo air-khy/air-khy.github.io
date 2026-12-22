@@ -298,7 +298,9 @@
   </style>
   <script>
     // 첫 화면: 이름이 WebGL 조각으로 모이는 동안 진짜 글자는 숨김. 실패해도 3.5초 뒤 무조건 보임
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    // 풀스크린 오프닝과 이름 조각 애니메이션은 꺼 둠(로딩이 길어져서). 다시 켜려면 INTRO = true
+    var INTRO = false;
+    if (INTRO && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       var fxOpen = true;                                         // 풀스크린 오프닝 (WebGL이 안 되면 바로 풀림)
       document.documentElement.classList.add("fx-open"); window.__fxT = setTimeout(function () { document.documentElement.classList.remove("fx-open"); }, 13500);
       document.documentElement.classList.add("name-anim");
