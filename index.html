@@ -544,7 +544,7 @@
     await new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 300)));
     const canvas0 = document.getElementById("world");
     async function onPage(cv) {
-      const { start } = await import("./assets/world.js?v=1");
+      const { start } = await import("./assets/world.js?v=2");
       start({
         worker: false, canvas: cv, base: location.href, dpr: devicePixelRatio, raf: requestAnimationFrame.bind(window),
         document, window, history, localStorage, location, matchMedia: (q) => matchMedia(q), getComputedStyle: (e) => getComputedStyle(e),
@@ -583,7 +583,7 @@
       };
       const vals = () => { const o = {}; for (const id of inputs) o[id] = els.get(id).value; return o; };
       const off = canvas0.transferControlToOffscreen();
-      const w = new Worker(new URL("./assets/world-worker.js?v=1", import.meta.url), { type: "module" });
+      const w = new Worker(new URL("./assets/world-worker.js?v=2", import.meta.url), { type: "module" });
       let ready = false, failed = false;
       const fail = (why) => {
         if (failed || ready) return; failed = true; console.warn("3D worker unavailable, drawing on the page:", why);
