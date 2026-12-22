@@ -197,6 +197,18 @@
     .status { position: absolute; left: 0.9rem; top: 0.7rem; margin: 0; font-size: 0.8125rem; color: var(--muted); pointer-events: none; }
     .pip { padding: 0.9rem 1rem 1rem; border-left: 1px solid var(--rule); }
     .cam { position: relative; width: 100%; aspect-ratio: 4 / 3; outline: 1px solid var(--ink); overflow: hidden; }
+    .nob-btn { position: absolute; left: 0.6rem; bottom: 0.45rem; z-index: 3; font: inherit; font-size: 0.75rem; font-weight: 600; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0.2rem 0.5rem; cursor: pointer; }
+    .nob-btn:hover { border-color: var(--ink); }
+    .nob-pop { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: rgba(28, 26, 23, 0.35); }
+    .nob-pop[hidden] { display: none; }
+    .nob-box { position: relative; width: min(560px, 92vw); border-radius: 14px; overflow: hidden; background: var(--bg); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25); }
+    .nob-box canvas { display: block; width: 100%; height: auto; }
+    .nob-name { position: absolute; left: 64%; top: 22%; background: rgba(255, 253, 248, 0.95); border-radius: 14px; padding: 0.55rem 0.95rem 0.6rem; box-shadow: 0 6px 20px rgba(60, 40, 20, 0.18); color: var(--ink); }
+    .nob-name::before { content: ""; position: absolute; left: -9px; top: 1.2rem; border: 9px solid transparent; border-left: 0; border-right-color: rgba(255, 253, 248, 0.95); }
+    .nob-name b { display: block; font-size: 1.9rem; line-height: 1.1; }
+    .nob-name span { display: block; font-size: 0.95rem; font-weight: 600; color: #8A5A2B; }
+    .nob-x { position: absolute; right: 0.5rem; top: 0.35rem; font-size: 1.5rem; line-height: 1; color: var(--ink); background: rgba(255,255,255,0.8); border-radius: 999px; width: 2rem; height: 2rem; }
+    @media (max-width: 560px) { .nob-name { left: auto; right: 4%; top: auto; bottom: 6%; } .nob-name::before { display: none; } .nob-name b { font-size: 1.4rem; } }
     .tip { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity 0.12s; white-space: nowrap; font-size: 0.75rem; font-weight: 600; line-height: 1.3; padding: 0.15rem 0.45rem; background: #fff; color: var(--ink); border: 1.5px solid var(--signal); border-left-width: 5px; border-radius: 3px; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
     .ask { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem; padding: 0.6rem 1rem 0.55rem; border-top: 1px solid var(--rule); background: var(--bg); }
     .ask input { font: inherit; font-size: 0.8125rem; padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 4px; min-width: 0; background: var(--bg); color: var(--ink); }
@@ -1867,9 +1879,46 @@
         tip.textContent = o.seen ? o.caption : `${o.cls} · not seen yet`;
         tip.style.borderColor = o.color; tip.style.setProperty("--c", o.color);
         tip.style.transform = `translate(${ev.clientX - c.left + 12}px, ${ev.clientY - c.top - 30}px)`;
-        tip.style.opacity = 1; viewEl.style.cursor = "help";
+        tip.style.opacity = 1; viewEl.style.cursor = o === byId.cat ? "pointer" : "help";
       });
       viewEl.addEventListener("pointerleave", () => { tip.style.opacity = 0; hoverO = null; viewEl.style.cursor = ""; });
+      // 노벨이 카드: 장면에서 노벨이를 누르거나 'Nobel' 버튼을 누르면 정면 모습과 이름 말풍선을 띄움
+      const nob = { el: null, r: null, cam: null, on: false };
+      function openNobel() {
+        const ct = byId.cat; if (!ct) return;
+        if (!nob.el) {
+          nob.el = document.createElement("div"); nob.el.className = "nob-pop"; nob.el.hidden = true;
+          nob.el.innerHTML = '<div class="nob-box" role="dialog" aria-label="Nobel, POSTECH campus cat"><div class="nob-name"><b>Nobel</b><span>POSTECH\'s campus cat</span></div><button type="button" class="nob-x" aria-label="Close">×</button></div>';
+          document.body.appendChild(nob.el);
+          nob.r = new THREE.WebGLRenderer({ antialias: true }); nob.r.setPixelRatio(Math.min(devicePixelRatio, 2));
+          nob.r.toneMapping = renderer.toneMapping; nob.r.toneMappingExposure = renderer.toneMappingExposure; nob.r.shadowMap.enabled = true; nob.r.setClearColor(BG);
+          nob.el.querySelector(".nob-box").prepend(nob.r.domElement);
+          nob.cam = new THREE.PerspectiveCamera(34, 1.3, 0.05, 30);
+          nob.el.addEventListener("click", (e) => { if (e.target === nob.el || e.target.closest(".nob-x")) closeNobel(); });
+          addEventListener("keydown", (e) => { if (e.key === "Escape" && nob.on) closeNobel(); });
+        }
+        nob.on = true; nob.el.hidden = false; requestAnimationFrame(nobTick);
+      }
+      function closeNobel() { nob.on = false; if (nob.el) nob.el.hidden = true; }
+      const nobV = new THREE.Vector3();
+      function nobTick() {
+        if (!nob.on) return;
+        const ct = byId.cat, cu = ct.g.userData.cat, box = nob.el.querySelector(".nob-box");
+        const w = box.clientWidth, h = Math.round(w / 1.3);
+        nob.r.setSize(w, h); nob.cam.aspect = w / h; nob.cam.updateProjectionMatrix();
+        if (cu.walk.visible) cu.head.getWorldPosition(nobV); else ct.g.localToWorld(nobV.set(0.14, 0.205, 0));
+        const hh = -ct.g.rotation.y + 0.15, d = 0.95;                 // 노벨이 정면에서 살짝 옆
+        nob.cam.position.set(nobV.x + Math.cos(hh) * d, nobV.y + 0.12, nobV.z + Math.sin(hh) * d);
+        nob.cam.lookAt(nobV.x, nobV.y - 0.06, nobV.z);
+        const ms = objects.flatMap((o) => o.meshes).filter((m) => m.userData.real), saved = ms.map((m) => m.material.color.clone());
+        for (const m of ms) m.material.color.copy(m.userData.real);           // 카드에선 아직 못 본 물체도 원래 색으로
+        nob.r.render(scene, nob.cam);
+        ms.forEach((m, i) => m.material.color.copy(saved[i]));
+        requestAnimationFrame(nobTick);
+      }
+      viewEl.addEventListener("click", () => { if (hoverO === byId.cat) openNobel(); });
+      { const b = document.createElement("button"); b.type = "button"; b.className = "nob-btn"; b.textContent = "Meet Nobel"; b.title = "Meet Nobel, POSTECH's campus cat";
+        b.addEventListener("click", (e) => { e.stopPropagation(); openNobel(); }); viewEl.appendChild(b); }
       const rel = (el) => { const r = el.getBoundingClientRect(), v = cardEl.getBoundingClientRect(); return { x: r.left - v.left - cardEl.clientLeft, y: r.top - v.top - cardEl.clientTop, w: r.width, h: r.height }; };
       function layout() {
         W = cardEl.clientWidth; Hh = cardEl.clientHeight;
