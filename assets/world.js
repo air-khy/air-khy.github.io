@@ -159,9 +159,17 @@ export function start(HOST) {
       const UNSEEN = new THREE.Color("#DAD4CA");     // 로봇이 아직 못 본 물체 색
       // 폰이나 느린 기기에서는 해상도·그림자·조명 수를 줄여서 가볍게
       const LITE = matchMedia("(pointer: coarse)").matches || (navigator.hardwareConcurrency || 8) <= 4 || /[?&]lite/.test(location.search);   // 폰·느린 기기: 해상도·그림자·조명 수를 줄임
-      renderer.setPixelRatio(Math.min(devicePixelRatio, LITE ? 1.5 : 2));
+      // 그래픽 성능에 맞춰 단계별로 가볍게: [해상도 배율, 초당 장수]. 버벅이면 다음 단계로 내려감(다시 올리지는 않음)
+      const QUAL = [[1.5, 30], [1.25, 30], [1, 30], [1, 24], [0.8, 20], [0.65, 15], [0.5, 10]];
+      const glx = renderer.getContext(), dri = glx.getExtension("WEBGL_debug_renderer_info");
+      const gpuName = String(glx.getParameter(dri ? dri.UNMASKED_RENDERER_WEBGL : glx.RENDERER) || "");
+      const SOFT = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpuName) && !/[?&]gpu/.test(location.search);   // 그래픽카드 없이 CPU로 그리는 경우
+      let qi = SOFT ? 5 : LITE ? 2 : 0, FPS = QUAL[qi][1];
+      renderer.setPixelRatio(Math.min(devicePixelRatio, QUAL[qi][0]));
+      let shadowDirty = true, shadowAt = -1e9;                       // 그림자는 매 장면이 아니라 가끔만 다시 그림
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.autoUpdate = false;
       renderer.toneMapping = THREE.NeutralToneMapping;              // 색은 살리고 밝은 곳만 부드럽게 눌러 줌
       renderer.toneMappingExposure = 1.0;
 
@@ -1999,6 +2007,7 @@ export function start(HOST) {
         document.head.appendChild(st);
         const phase = (h) => h < 5.2 || h >= 21 ? "night" : h < 7.5 ? "sunrise" : h < 11 ? "morning" : h < 15 ? "midday" : h < 17.4 ? "afternoon" : h < 19 ? "golden hour" : "dusk";
         function applyLight() {
+          shadowDirty = true;
           const now = new Date();
           const h = manual != null ? manual : now.getHours() + now.getMinutes() / 60;
           popBtns.forEach((b) => b.setAttribute("aria-pressed", b.h != null ? String(manual === b.h) : String(manual == null)));
@@ -2331,14 +2340,21 @@ export function start(HOST) {
       let gpuReady = false;
       function kick() { if (!gpuReady) return; if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
 
-      let nextDraw = 0;
+      let nextDraw = 0; const perf = { t0: 0, n: 0 };
       function frame(now) {
         if (!onScreen || document.hidden) { running = false; return; }
         if (now < nextDraw - 4) { requestAnimationFrame(frame); return; }      // 초당 30장까지만 그림: GPU 부담을 줄임
-        nextDraw = Math.max(nextDraw + 1000 / 30, now);
-        const dt = document.documentElement.classList.contains("fx-open") ? 0 : Math.min((now - last) / 1000, 0.05); last = now; time += dt;   // 오프닝 동안 로봇은 기다림
-        step(dt);
-        catTick(dt);
+        nextDraw = Math.max(nextDraw + 1000 / FPS, now);
+        // 2초마다 실제로 그린 장수를 세서, 목표의 70%도 못 그리면 한 단계 가볍게
+        if (!perf.t0 || now - perf.t0 > 2600) { perf.t0 = now; perf.n = 0; }
+        else if (++perf.n && now - perf.t0 > 2000) {
+          if (time > 4 && perf.n < (now - perf.t0) / 1000 * FPS * 0.7 && qi < QUAL.length - 1) {
+            qi++; FPS = QUAL[qi][1]; renderer.setPixelRatio(Math.min(devicePixelRatio, QUAL[qi][0])); layout();
+          }
+          perf.t0 = now; perf.n = 0;
+        }
+        const dt = document.documentElement.classList.contains("fx-open") ? 0 : Math.min((now - last) / 1000, 0.2); last = now; time += dt;   // 오프닝 동안 로봇은 기다림
+        for (let left = dt; left > 1e-6; left -= 0.05) { const h = Math.min(0.05, left); step(h); catTick(h); }   // 장수가 적어도 움직임 속도는 같게
         huntTick();
 
         idPass(false);
@@ -2393,6 +2409,7 @@ export function start(HOST) {
         renderer.setScissorTest(false);
         renderer.setViewport(0, 0, W, Hh);
         renderer.setClearColor(BG);
+        if (shadowDirty || now - shadowAt > 150) { renderer.shadowMap.needsUpdate = true; shadowAt = now; shadowDirty = false; }   // 그림자: 초당 7번쯤만
         renderOverview();
         if (camRect.w > 0) {
           const y = Hh - (camRect.y + camRect.h);

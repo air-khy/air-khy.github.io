@@ -22,7 +22,7 @@ class RNode {
     const self_ = this;
     this.style = new Proxy({}, {
       get(t, k) { if (k === "setProperty") return (a, b) => op("sp", self_._id, a, b); return t[k] ?? ""; },
-      set(t, k, v) { t[k] = v; op("st", self_._id, k, v); return true; }
+      set(t, k, v) { if (t[k] === v) return true; t[k] = v; op("st", self_._id, k, v); return true; }
     });
     const ds = Object.assign({}, pre && pre.ds);
     this.dataset = new Proxy(ds, { set(t, k, v) { t[k] = v; op("a", self_._id, "data-" + k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase()), v); return true; } });
@@ -39,8 +39,8 @@ class RNode {
   get clientWidth() { return this._m(6); } get clientHeight() { return this._m(7); }
   get clientLeft() { return this._m(8); } get clientTop() { return this._m(9); }
   get textContent() { return this._text; }
-  set textContent(v) { this._text = String(v); this._drop(); op("p", this._id, "textContent", this._text); }
-  set innerHTML(v) { this._drop(); op("p", this._id, "innerHTML", v); }
+  set textContent(v) { v = String(v); if (v === this._text && !this.children.length) return; this._text = v; this._drop(); op("p", this._id, "textContent", v); }
+  set innerHTML(v) { this._text = null; this._drop(); op("p", this._id, "innerHTML", v); }
   get value() { return this._value; }
   set value(v) { this._value = v; op("p", this._id, "value", v); }
   get className() { return [...this._cls].join(" "); }
@@ -49,7 +49,7 @@ class RNode {
   set disabled(v) { this._disabled = !!v; op("p", this._id, "disabled", !!v); } get disabled() { return !!this._disabled; }
   set title(v) { op("p", this._id, "title", v); }
   set type(v) { op("p", this._id, "type", v); }
-  setAttribute(k, v) { op("a", this._id, k, String(v)); }
+  setAttribute(k, v) { v = String(v); const A = this._attrs ||= {}; if (A[k] === v) return; A[k] = v; op("a", this._id, k, v); }   // 같은 값이면 안 보냄
   removeAttribute(k) { op("ra", this._id, k); }
   _drop() { for (const c of this.children) c.parentNode = null; this.children = []; }
   _detach(c) { if (c.parentNode) { const a = c.parentNode.children, i = a.indexOf(c); if (i >= 0) a.splice(i, 1); } }
@@ -136,7 +136,7 @@ self.onmessage = async (ev) => {
   if (m.t !== "init") { if (host) host.onMsg(m); else early.push(m); return; }
   try {
     host = makeHost(m);
-    const { start } = await import("./world.js?v=2");
+    const { start } = await import("./world.js?v=3");
     start(host);
     flush();
     post({ t: "ready" });
