@@ -981,7 +981,7 @@ export function start(HOST) {
       // 시작할 때 로봇 카메라 칸에서 로봇을 3인칭으로 한 바퀴 돌며 보여 줌
       const orbitCam = new THREE.PerspectiveCamera(50, 1.6, 0.05, 30);
       orbitCam.layers.mask = eye.layers.mask; orbitCam.layers.enable(3);
-      const ORBIT = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 3;    // 초
+      const ORBIT = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 5.5;    // 초
       const orbiting = () => !introDone && time < ORBIT;
       let orbitR = 0;
       const FLY = 1.4;                                                  // 마지막에 머리 뒤로 날아 들어가는 시간
