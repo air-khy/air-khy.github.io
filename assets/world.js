@@ -2342,12 +2342,20 @@ export function start(HOST) {
 
       let nextDraw = 0; const perf = { t0: 0, n: 0 };
       // ?debug: 카드 위에 측정값 표시(그래픽카드 이름, 현재 단계, 실제 초당 장수, 첫 장면까지 걸린 시간, 한 장면 그리는 데 걸린 시간)
-      const meter = { on: /[?&]debug/.test(location.search), el: null, n: 0, t: 0, first: 0, draw: 0 };
+      const meter = { on: /[?&]debug/.test(location.search), el: null, n: 0, t: 0, first: 0, draw: 0, lines: [], logEl: null };
+      const since = () => ((performance.timeOrigin + performance.now() - (HOST.pageOrigin || performance.timeOrigin)) / 1000).toFixed(1).padStart(6) + "s";
+      const mlog = (txt) => { if (!meter.on) return; const l = `${since()}  [3D] ${txt}`; meter.lines.push(l); if (meter.logEl) meter.logEl.appendChild(document.createTextNode(l + "\n")); };
       if (meter.on) {
         meter.el = document.createElement("div"); meter.el.className = "dbg-meter"; cardEl.appendChild(meter.el);
+        meter.logEl = document.createElement("div"); meter.logEl.className = "dbg-log"; meter.logEl.hidden = true; cardEl.appendChild(meter.logEl);   // 쌓인 기록(페이지의 복사 버튼이 읽음)
+        meter.lines.forEach((l) => meter.logEl.appendChild(document.createTextNode(l + "\n")));
+        for (const r of performance.getEntriesByType("resource")) if (/three|world/.test(r.name)) mlog(`download ${r.name.split("/").pop()} · ${Math.round(r.duration)} ms · ${Math.round((r.transferSize || r.encodedBodySize || 0) / 1024)} KB`);
+        mlog(`start · ${HOST.worker ? "worker" : "page"} · GPU ${gpuName} · step ${qi} (${QUAL[qi][0]}x, ${QUAL[qi][1]}fps)`);
         meter.el.style.cssText = "position:absolute;left:6px;bottom:6px;z-index:9;font:11px/1.35 monospace;background:rgba(0,0,0,.72);color:#fff;padding:4px 6px;border-radius:4px;max-width:70%;pointer-events:none;white-space:pre-wrap";
         setInterval(() => {
           const now = performance.now(), fps = meter.t ? meter.n * 1000 / (now - meter.t) : 0; meter.n = 0; meter.t = now;
+          if (meter.t0) mlog(`fps ${fps.toFixed(1).padStart(4)} · draw ${meter.draw.toFixed(1).padStart(5)} ms · step ${qi} · "${statusEl.textContent}"`);
+          meter.t0 = 1;
           meter.el.textContent = `GPU: ${gpuName}\n${HOST.worker ? "worker" : "page"} · step ${qi} (${QUAL[qi][0]}x, ${QUAL[qi][1]}fps max)\nfps ${fps.toFixed(1)} · draw ${meter.draw.toFixed(1)} ms · first frame ${meter.first ? (meter.first / 1000).toFixed(1) + " s" : "…"}`;
         }, 1000);
       }
@@ -2359,7 +2367,7 @@ export function start(HOST) {
         if (!perf.t0 || now - perf.t0 > 2600) { perf.t0 = now; perf.n = 0; }
         else if (++perf.n && now - perf.t0 > 2000) {
           if (time > 4 && perf.n < (now - perf.t0) / 1000 * FPS * 0.7 && qi < QUAL.length - 1) {
-            qi++; FPS = QUAL[qi][1]; renderer.setPixelRatio(Math.min(devicePixelRatio, QUAL[qi][0])); layout();
+            qi++; FPS = QUAL[qi][1]; mlog(`slow (${perf.n} frames in ${((now - perf.t0) / 1000).toFixed(1)} s) → step ${qi}: ${QUAL[qi][0]}x, ${FPS}fps`); renderer.setPixelRatio(Math.min(devicePixelRatio, QUAL[qi][0])); layout();
           }
           perf.t0 = now; perf.n = 0;
         }
@@ -2434,7 +2442,7 @@ export function start(HOST) {
           camTag.style.opacity = orbiting() && time < ORBIT - FLY * 0.5 ? 1 : 0;
         }
 
-        if (meter.on) { meter.n++; meter.draw = meter.draw * 0.9 + (performance.now() - tDraw) * 0.1; if (!meter.first) meter.first = performance.timeOrigin + performance.now() - (HOST.pageOrigin || performance.timeOrigin); }   // 페이지 열린 때부터
+        if (meter.on) { meter.n++; meter.draw = meter.draw * 0.9 + (performance.now() - tDraw) * 0.1; if (!meter.first) mlog("first frame drawn"); if (!meter.first) meter.first = performance.timeOrigin + performance.now() - (HOST.pageOrigin || performance.timeOrigin); }   // 페이지 열린 때부터
         if (memDirty && now - saveAt > 1500) { save(); saveAt = now; memDirty = false; }
         requestAnimationFrame(frame);
       }

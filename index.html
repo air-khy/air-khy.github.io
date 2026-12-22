@@ -540,11 +540,34 @@
   <script type="module">
     // 3D(집·로봇·노벨이)는 별도 일꾼(Web Worker)에서 돌림: 무거운 준비 중에도 글·메뉴·스크롤은 바로 움직임.
     // 일꾼에서 3D를 못 쓰는 브라우저는 예전처럼 페이지 안에서 돌림. (?noworker 로 강제 가능)
+    // ?debug: 페이지 쪽 기록(사진, 3D 시작, 메뉴 클릭 반응, 페이지가 멈춘 구간)을 쌓고, 버튼으로 3D 기록과 함께 복사
+    const DBG = /[?&]debug/.test(location.search), mainLog = [];
+    const plog = (t) => { if (DBG) mainLog.push(`${(performance.now() / 1000).toFixed(1).padStart(6)}s  [page] ${t}`); };
+    if (DBG) {
+      plog(`open · ${innerWidth}x${innerHeight} @${devicePixelRatio}x · ${navigator.hardwareConcurrency || "?"} cores · ${navigator.userAgent}`);
+      try { new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (e.duration > 80) mainLog.push(`${(e.startTime / 1000).toFixed(1).padStart(6)}s  [page] FROZEN ${Math.round(e.duration)} ms`); })).observe({ type: "longtask", buffered: true }); } catch (e) {}
+      document.querySelectorAll("nav a[data-section]").forEach((a) => a.addEventListener("click", () => {
+        const t = performance.now(); requestAnimationFrame(() => requestAnimationFrame(() => plog(`click ${a.dataset.section} → shown in ${Math.round(performance.now() - t)} ms`)));
+      }));
+      const b = document.createElement("button"); b.type = "button"; b.textContent = "Copy 3D log";
+      b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:300;font:12px monospace;padding:6px 10px;background:#111;color:#fff;border:0;border-radius:4px;cursor:pointer";
+      b.onclick = async () => {
+        for (const r of performance.getEntriesByType("resource")) if (/profile|three|world|pretendard|fonts/.test(r.name) && !r.__l) { r.__l = 1; mainLog.push(`${(r.responseEnd / 1000).toFixed(1).padStart(6)}s  [page] download ${r.name.split("/").pop().slice(0, 40)} · ${Math.round(r.duration)} ms · ${Math.round((r.transferSize || r.encodedBodySize || 0) / 1024)} KB`); }
+        const w = [...document.querySelectorAll(".dbg-log")].map((e) => e.textContent).join("");
+        const all = [...mainLog, ...w.split("\n").filter(Boolean)].sort((x, y) => parseFloat(x) - parseFloat(y)).join("\n");
+        try { await navigator.clipboard.writeText(all); b.textContent = `Copied ${all.split("\n").length} lines`; }
+        catch (e) { const ta = document.createElement("textarea"); ta.value = all; ta.style.cssText = "position:fixed;inset:10% 10%;z-index:301;font:11px monospace"; document.body.appendChild(ta); ta.select(); }
+        setTimeout(() => (b.textContent = "Copy 3D log"), 2500);
+      };
+      document.body.appendChild(b);
+    }
     await window.__contentReady;                       // 글과 사진이 먼저 다 뜬 뒤에 3D를 받음
+    plog("text + photo ready");
     await new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 300)));
     const canvas0 = document.getElementById("world");
+    plog("idle · starting 3D");
     async function onPage(cv) {
-      const { start } = await import("./assets/world.js?v=6");
+      const { start } = await import("./assets/world.js?v=7");
       start({
         worker: false, canvas: cv, base: location.href, pageOrigin: performance.timeOrigin, dpr: devicePixelRatio, raf: requestAnimationFrame.bind(window),
         document, window, history, localStorage, location, matchMedia: (q) => matchMedia(q), getComputedStyle: (e) => getComputedStyle(e),
@@ -583,7 +606,7 @@
       };
       const vals = () => { const o = {}; for (const id of inputs) o[id] = els.get(id).value; return o; };
       const off = canvas0.transferControlToOffscreen();
-      const w = new Worker(new URL("./assets/world-worker.js?v=6", import.meta.url), { type: "module" });
+      const w = new Worker(new URL("./assets/world-worker.js?v=7", import.meta.url), { type: "module" });
       let ready = false, failed = false;
       const fail = (why) => {
         if (failed || ready) return; failed = true; console.warn("3D worker unavailable, drawing on the page:", why);
@@ -628,7 +651,7 @@
           if (c.width !== m.b.width) c.width = m.b.width; if (c.height !== m.b.height) c.height = m.b.height;
           (c.__br ||= c.getContext("bitmaprenderer")).transferFromImageBitmap(m.b);
         } else if (m.t === "ready") {
-          ready = true;
+          ready = true; plog("3D worker ready (scene built)");
           if (/[?&]debug/.test(location.search)) window.__wcall = (fn, ...args) => w.postMessage({ t: "call", fn, args });
           for (const fn of ["robotGo", "goTo"]) window[fn] = (...args) => w.postMessage({ t: "call", fn, args, hash: location.hash });
         } else if (m.t === "fail") fail(m.msg);
