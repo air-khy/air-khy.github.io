@@ -48,6 +48,7 @@
   }
   </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='8' cy='22' r='4' fill='%231D1F1C'/%3E%3Ccircle cx='24' cy='22' r='4' fill='%231D1F1C'/%3E%3Ccircle cx='16' cy='9' r='5' fill='%232D4BF0'/%3E%3Cpath d='M8 22L16 9L24 22' stroke='%231D1F1C' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+  <link rel="preload" as="image" href="profile.webp" fetchpriority="high">   <!-- 프로필 사진을 3D보다 먼저 받음 -->
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin>   <!-- 3D 라이브러리를 페이지와 동시에 받기 시작 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -152,7 +153,8 @@
     .content p a:hover { text-decoration-color: currentColor; }
     @media (max-width: 560px) { .intro { grid-template-columns: 1fr; } }
     .photo { position: relative; width: 12.5rem; aspect-ratio: 4 / 5; background: var(--paper); border: 1px solid var(--rule); display: grid; place-items: center; overflow: hidden; }
-    .photo span { font-size: 1.75rem; font-weight: 700; color: #C4BCAE; }
+    .photo { background: var(--paper) url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAUABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDoWlMMZYnaq9TjpXJanfwzX0k3nIY3bCMBnOOvuaoa1rWoPOrwX08QOQ8RI4yMfw8YA7H61lRXxmu5Dc+ZNPIRhgQMn3Pp9BWlWfOtiKcOTW5tJYW+oa9Z206kR3AkaTYcFiFJBzUeo6BZ2MsRhaY72IO5/b2FFFJ7lR2P/9k=") center / cover; }   /* 사진이 오기 전 흐린 미리보기 */
+    .photo span { display: none; font-size: 1.75rem; font-weight: 700; color: #C4BCAE; }
     .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .content .intro-name { margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--ink); }
     .content .intro-role { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.9375rem; line-height: 1.5; }
@@ -366,7 +368,7 @@
           <h2>About</h2>
           <!-- ✏️ 사진: profile.jpg 파일을 index.html 옆에 올리면 자동으로 나옵니다 -->
           <div class="intro">
-            <div class="photo" aria-hidden="true"><span>HK</span><img src="profile.jpg" alt="" onerror="this.remove()"></div>
+            <div class="photo" aria-hidden="true"><span>HK</span><img src="profile.webp" alt="Hanyoung Kim" width="400" height="500" fetchpriority="high" decoding="async" onerror="this.remove()"></div>
             <div>
               <!-- ✏️ 소개 -->
               <p>I am a Ph.D. student at <a href="https://ai.postech.ac.kr/">POSTECH GSAI</a>, advised by <a href="https://hyounghk.github.io/"><span class="nw">Prof. Hyounghun Kim</span></a> in the <a href="https://sites.google.com/view/language-intelligence-lab/home">Language &amp; Intelligence Lab</a>.</p>
@@ -2764,6 +2766,7 @@
 
       function frame(now) {
         if (!onScreen || document.hidden) { running = false; return; }
+        if (now - last < 1000 / 32) { requestAnimationFrame(frame); return; }   // 초당 30장까지만 그림: 화면은 거의 같고 GPU 부담은 절반
         const dt = document.documentElement.classList.contains("fx-open") ? 0 : Math.min((now - last) / 1000, 0.05); last = now; time += dt;   // 오프닝 동안 로봇은 기다림
         step(dt);
         catTick(dt);
