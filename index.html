@@ -2815,7 +2815,7 @@
       let onScreen = true;
       new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) kick(); }).observe(viewEl);
       let running = false;
-      let gpuReady = false;                                  // 셰이더 준비가 끝나기 전엔 그리지 않음(그동안 페이지는 자유롭게 스크롤·클릭)
+      let gpuReady = false;
       function kick() { if (!gpuReady) return; if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
 
       let nextDraw = 0;
@@ -2896,8 +2896,7 @@
         requestAnimationFrame(frame);
       }
       document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); });
-      // 셰이더를 백그라운드에서 준비(지원 브라우저는 메인 스레드를 막지 않음) → 끝나면 그리기 시작
-      (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve()).catch(() => {}).then(() => { gpuReady = true; kick(); });
+      gpuReady = true; kick();
     }
   </script>
   <!-- 첫 화면: 이름이 흩어진 조각에서 모여 글자가 됨 -->
