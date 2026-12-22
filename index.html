@@ -197,8 +197,6 @@
     .status { position: absolute; left: 0.9rem; top: 0.7rem; margin: 0; font-size: 0.8125rem; color: var(--muted); pointer-events: none; }
     .pip { padding: 0.9rem 1rem 1rem; border-left: 1px solid var(--rule); }
     .cam { position: relative; width: 100%; aspect-ratio: 4 / 3; outline: 1px solid var(--ink); overflow: hidden; }
-    .nob-btn { position: absolute; left: 0.6rem; bottom: 0.45rem; z-index: 3; font: inherit; font-size: 0.75rem; font-weight: 600; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0.2rem 0.5rem; cursor: pointer; }
-    .nob-btn:hover { border-color: var(--ink); }
     .nob-pop { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: rgba(28, 26, 23, 0.35); }
     .nob-pop[hidden] { display: none; }
     .nob-box { position: relative; width: min(560px, 92vw); border-radius: 14px; overflow: hidden; background: var(--bg); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25); }
@@ -1916,9 +1914,13 @@
         ms.forEach((m, i) => m.material.color.copy(saved[i]));
         requestAnimationFrame(nobTick);
       }
-      viewEl.addEventListener("click", () => { if (hoverO === byId.cat) openNobel(); });
-      { const b = document.createElement("button"); b.type = "button"; b.className = "nob-btn"; b.textContent = "Meet Nobel"; b.title = "Meet Nobel, POSTECH's campus cat";
-        b.addEventListener("click", (e) => { e.stopPropagation(); openNobel(); }); viewEl.appendChild(b); }
+      viewEl.addEventListener("click", (ev) => {                      // 노벨이를 누르면(터치 포함) 노벨이 카드
+        const r = canvas.getBoundingClientRect();
+        ndc.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1);
+        ray.setFromCamera(ndc, camera);
+        const hit = ray.intersectObjects(pickables, false)[0];
+        if (hit && hit.object.userData.o === byId.cat) openNobel();
+      });
       const rel = (el) => { const r = el.getBoundingClientRect(), v = cardEl.getBoundingClientRect(); return { x: r.left - v.left - cardEl.clientLeft, y: r.top - v.top - cardEl.clientTop, w: r.width, h: r.height }; };
       function layout() {
         W = cardEl.clientWidth; Hh = cardEl.clientHeight;
