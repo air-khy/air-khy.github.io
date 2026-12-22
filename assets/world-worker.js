@@ -88,7 +88,7 @@ function makeHost(init) {
   const roCb = new Map(), ioCb = new Map();
   const raf = self.requestAnimationFrame ? self.requestAnimationFrame.bind(self) : (cb) => setTimeout(() => cb(performance.now()), 16);
   const host = {
-    worker: true, canvas: init.canvas, base: init.base, dpr: init.dpr, raf,
+    worker: true, canvas: init.canvas, base: init.base, pageOrigin: init.pageOrigin, dpr: init.dpr, raf,
     document, window: {},
     localStorage: {
       getItem: (k) => (k in store ? store[k] : null),
@@ -136,7 +136,7 @@ self.onmessage = async (ev) => {
   if (m.t !== "init") { if (host) host.onMsg(m); else early.push(m); return; }
   try {
     host = makeHost(m);
-    const { start } = await import("./world.js?v=5");
+    const { start } = await import("./world.js?v=6");
     start(host);
     flush();
     post({ t: "ready" });

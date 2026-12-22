@@ -544,9 +544,9 @@
     await new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 300)));
     const canvas0 = document.getElementById("world");
     async function onPage(cv) {
-      const { start } = await import("./assets/world.js?v=5");
+      const { start } = await import("./assets/world.js?v=6");
       start({
-        worker: false, canvas: cv, base: location.href, dpr: devicePixelRatio, raf: requestAnimationFrame.bind(window),
+        worker: false, canvas: cv, base: location.href, pageOrigin: performance.timeOrigin, dpr: devicePixelRatio, raf: requestAnimationFrame.bind(window),
         document, window, history, localStorage, location, matchMedia: (q) => matchMedia(q), getComputedStyle: (e) => getComputedStyle(e),
         ResizeObserver, IntersectionObserver, addEventListener: addEventListener.bind(window),
         bitmapCanvas: (parent) => { const c = document.createElement("canvas"); parent.prepend(c); return { canvas: c, present() {} }; }
@@ -583,7 +583,7 @@
       };
       const vals = () => { const o = {}; for (const id of inputs) o[id] = els.get(id).value; return o; };
       const off = canvas0.transferControlToOffscreen();
-      const w = new Worker(new URL("./assets/world-worker.js?v=5", import.meta.url), { type: "module" });
+      const w = new Worker(new URL("./assets/world-worker.js?v=6", import.meta.url), { type: "module" });
       let ready = false, failed = false;
       const fail = (why) => {
         if (failed || ready) return; failed = true; console.warn("3D worker unavailable, drawing on the page:", why);
@@ -637,7 +637,7 @@
       const css = getComputedStyle(document.documentElement), mm = {};
       for (const q of ["(prefers-reduced-motion: reduce)", "(pointer: coarse)"]) mm[q] = matchMedia(q).matches;
       w.postMessage({
-        t: "init", canvas: off, base: location.href, dpr: devicePixelRatio, mm, pre, ls,
+        t: "init", canvas: off, base: location.href, pageOrigin: performance.timeOrigin, dpr: devicePixelRatio, mm, pre, ls,
         css: { "--bg": css.getPropertyValue("--bg"), "--ink": css.getPropertyValue("--ink"), "--signal": css.getPropertyValue("--signal") },
         loc: { search: location.search, hash: location.hash, pathname: location.pathname, href: location.href }
       }, [off]);

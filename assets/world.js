@@ -2341,6 +2341,16 @@ export function start(HOST) {
       function kick() { if (!gpuReady) return; if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
 
       let nextDraw = 0; const perf = { t0: 0, n: 0 };
+      // ?debug: 카드 위에 측정값 표시(그래픽카드 이름, 현재 단계, 실제 초당 장수, 첫 장면까지 걸린 시간, 한 장면 그리는 데 걸린 시간)
+      const meter = { on: /[?&]debug/.test(location.search), el: null, n: 0, t: 0, first: 0, draw: 0 };
+      if (meter.on) {
+        meter.el = document.createElement("div"); meter.el.className = "dbg-meter"; cardEl.appendChild(meter.el);
+        meter.el.style.cssText = "position:absolute;left:6px;bottom:6px;z-index:9;font:11px/1.35 monospace;background:rgba(0,0,0,.72);color:#fff;padding:4px 6px;border-radius:4px;max-width:70%;pointer-events:none;white-space:pre-wrap";
+        setInterval(() => {
+          const now = performance.now(), fps = meter.t ? meter.n * 1000 / (now - meter.t) : 0; meter.n = 0; meter.t = now;
+          meter.el.textContent = `GPU: ${gpuName}\n${HOST.worker ? "worker" : "page"} · step ${qi} (${QUAL[qi][0]}x, ${QUAL[qi][1]}fps max)\nfps ${fps.toFixed(1)} · draw ${meter.draw.toFixed(1)} ms · first frame ${meter.first ? (meter.first / 1000).toFixed(1) + " s" : "…"}`;
+        }, 1000);
+      }
       function frame(now) {
         if (!onScreen || document.hidden) { running = false; return; }
         if (now < nextDraw - 4) { requestAnimationFrame(frame); return; }      // 초당 30장까지만 그림: GPU 부담을 줄임
@@ -2410,6 +2420,7 @@ export function start(HOST) {
         renderer.setScissorTest(false);
         renderer.setViewport(0, 0, W, Hh);
         renderer.setClearColor(BG);
+        const tDraw = performance.now();
         if (shadowDirty || now - shadowAt > 150) { renderer.shadowMap.needsUpdate = true; shadowAt = now; shadowDirty = false; }   // 그림자: 초당 7번쯤만
         renderOverview();
         if (camRect.w > 0) {
@@ -2423,6 +2434,7 @@ export function start(HOST) {
           camTag.style.opacity = orbiting() && time < ORBIT - FLY * 0.5 ? 1 : 0;
         }
 
+        if (meter.on) { meter.n++; meter.draw = meter.draw * 0.9 + (performance.now() - tDraw) * 0.1; if (!meter.first) meter.first = performance.timeOrigin + performance.now() - (HOST.pageOrigin || performance.timeOrigin); }   // 페이지 열린 때부터
         if (memDirty && now - saveAt > 1500) { save(); saveAt = now; memDirty = false; }
         requestAnimationFrame(frame);
       }
