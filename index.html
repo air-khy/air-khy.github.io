@@ -1586,8 +1586,17 @@
         const prev = renderer.getRenderTarget();
         renderer.setRenderTarget(idRT);
         renderer.render(idScene, eye);
-        renderer.readRenderTargetPixels(idRT, 0, 0, ID_W, ID_H, idBuf);
         renderer.setRenderTarget(prev);
+        if (!force && renderer.readRenderTargetPixelsAsync) {          // 기다리지 않고 읽음: 결과는 한 박자 늦게 반영(화면이 멈추지 않음)
+          if (idPending) return; idPending = true;
+          renderer.readRenderTargetPixelsAsync(idRT, 0, 0, ID_W, ID_H, idBuf).then(() => { idPending = false; idCount_(); }, () => { idPending = false; });
+          return;
+        }
+        renderer.readRenderTargetPixels(idRT, 0, 0, ID_W, ID_H, idBuf);
+        idCount_();
+      }
+      let idPending = false;
+      function idCount_() {
         idCount.fill(0);
         for (let i = 0; i < idBuf.length; i += 4) { const id = idBuf[i] + (idBuf[i + 1] << 8); if (id) idCount[id]++; }
         idSeen = new Set();
@@ -2912,7 +2921,7 @@
           } catch (e) { k = items.length; }
           if (k < items.length) { setTimeout(slice, 0); return; }
           // 브라우저가 백그라운드 컴파일을 지원하면 끝날 때까지 잠깐 기다림(최대 2초), 아니면 바로 시작
-          if (renderer.compileAsync) { renderer.compileAsync(scene, camera).then(start, start); setTimeout(start, 2000); } else start();
+          if (par && renderer.compileAsync) { renderer.compileAsync(scene, camera).then(start, start); setTimeout(start, 10000); } else start();   // 뒤에서 준비가 끝나면 그리기 시작(그동안 왼쪽은 자유롭게)
         };
         setTimeout(slice, 0);
       }
