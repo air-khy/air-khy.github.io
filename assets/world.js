@@ -719,7 +719,7 @@ export function start(HOST) {
       windowAt(-3.0, 4, -1, 1.4);     // Hall
       windowAt(3.0, 4, -1, 1.4);
       const lamps = [];
-      for (const [x, z] of [[-5.65, -3.6], [0.8, 1.22], [-5.55, 0.3]]) {   // 스탠드와 협탁 위 따뜻한 불빛
+      for (const [x, z] of [[-5.65, -3.6]]) {   // 스탠드와 협탁 위 따뜻한 불빛
         const l = new THREE.PointLight(0xFFC98A, 1.4, 3.0, 1.6); l.position.set(x, 1.45, z); scene.add(l); lamps.push(l);
       }
 
@@ -981,7 +981,7 @@ export function start(HOST) {
       // 시작할 때 로봇 카메라 칸에서 로봇을 3인칭으로 한 바퀴 돌며 보여 줌
       const orbitCam = new THREE.PerspectiveCamera(50, 1.6, 0.05, 30);
       orbitCam.layers.mask = eye.layers.mask; orbitCam.layers.enable(3);
-      const ORBIT = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 5.5;    // 초
+      const ORBIT = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 3;    // 초
       const orbiting = () => !introDone && time < ORBIT;
       let orbitR = 0;
       const FLY = 1.4;                                                  // 마지막에 머리 뒤로 날아 들어가는 시간
@@ -1961,14 +1961,14 @@ export function start(HOST) {
           const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshStandardMaterial({ color: "#FFF4E0", emissive: new THREE.Color("#FFD9A0"), emissiveIntensity: 0 }));
           bulb.position.y = 2.0; bulbs.push(bulb.material);
           g.add(cord, shade, bulb); scene.add(g);
-          if (ceil.length < 1 || [[0, -1.25], [3.45, -0.15], [-1.6, 2.75], [1.6, 2.75]].some(([a, b]) => a === x && b === z)) {   // 가벼운 모드: 방마다 하나만 실제 빛
-            const l = new THREE.PointLight(0xFFCF96, 0, 4.2, 1.8); l.position.set(x, 1.95, z); scene.add(l); ceil.push(l);
+          if (ceil.length < 1 || [[0, -1.25], [3.45, -0.15], [-1.6, 2.75]].some(([a, b]) => a === x && b === z)) {   // 실제 빛은 방마다 하나씩만(빛이 많을수록 준비·그리기가 무거워짐). 나머지는 바닥 불빛 자국으로
+            const l = new THREE.PointLight(0xFFCF96, 0, 5.2, 1.6); l.position.set(x, 1.95, z); scene.add(l); ceil.push(l);
           }
           const pool = new THREE.Mesh(poolGeo, new THREE.MeshBasicMaterial({ map: poolTex, color: "#FFC27A", transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
           pool.rotation.x = -Math.PI / 2; pool.position.set(x, 0.05, z); scene.add(pool); pools.push(pool.material);
         }
         // [시각, 해 색, 해 세기, [방위, 높이], 하늘빛, 바닥빛, 은은한 빛 세기, 환경광, 스탠드, 스탠드 갓, 햇빛 자국 색, 햇빛 자국 진하기, 유리창, 천장등, 전구]
-        const N = ["#7C93D8", 0.3, [-0.4, 0.9], "#3A4262", "#221E1C", 0.3, 0.05, 3.2, 1.8, "#9DB4FF", 0.0, "#1B2440", 10, 3.2];
+        const N = ["#7C93D8", 0.3, [-0.4, 0.9], "#3A4262", "#221E1C", 0.45, 0.05, 3.2, 1.8, "#9DB4FF", 0.0, "#1B2440", 10, 3.2];
         const KEYS = [
           [0, ...N], [5.0, ...N],
           [6.3, "#FFB98C", 1.2, [1.35, 0.12], "#8E97B8", "#4A4038", 0.45, 0.12, 2.0, 1.0, "#FFC9A0", 0.25, "#E8B59A", 4.0, 1.4],
@@ -2357,6 +2357,7 @@ export function start(HOST) {
         for (let left = dt; left > 1e-6; left -= 0.05) { const h = Math.min(0.05, left); step(h); catTick(h); }   // 장수가 적어도 움직임 속도는 같게
         huntTick();
 
+        if (!frame.n) { frame.n = 1; if (/[?&]debug/.test(location.search)) console.log("3D first frame"); }
         idPass(false);
         for (const o of objects) {
           const v = visible(o);
@@ -2443,7 +2444,8 @@ export function start(HOST) {
           // 브라우저가 백그라운드 컴파일을 지원하면 끝날 때까지 잠깐 기다림(최대 2초), 아니면 바로 시작
           if (par && renderer.compileAsync) { renderer.compileAsync(scene, camera).then(start, start); setTimeout(start, 10000); } else start();   // 뒤에서 준비가 끝나면 그리기 시작(그동안 왼쪽은 자유롭게)
         };
-        setTimeout(slice, 0);
+        if (HOST.worker) start();                         // 일꾼에선 멈춰도 페이지와 상관없으니 바로 그리며 준비(제일 빠름)
+        else setTimeout(slice, 0);
       }
     }
 }
