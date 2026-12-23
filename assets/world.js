@@ -168,7 +168,7 @@ export function start(HOST) {
       renderer.setPixelRatio(Math.min(devicePixelRatio, QUAL[qi][0]));
       let shadowDirty = true, shadowAt = -1e9;                       // 그림자는 매 장면이 아니라 가끔만 다시 그림
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = THREE.PCFShadowMap;                  // PCFSoft보다 셰이더가 가벼움(radius로 부드럽게)
       renderer.shadowMap.autoUpdate = false;
       renderer.toneMapping = THREE.NeutralToneMapping;              // 색은 살리고 밝은 곳만 부드럽게 눌러 줌
       renderer.toneMappingExposure = 1.0;
@@ -2338,7 +2338,7 @@ export function start(HOST) {
       new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) kick(); }).observe(viewEl);
       let running = false;
       let gpuReady = false;
-      function kick() { if (!gpuReady) return; if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
+      function kick() { if (!gpuReady) return; if (!running) { if (meter.first) mlog("resumed"); running = true; last = performance.now(); requestAnimationFrame(frame); } }
 
       let nextDraw = 0; const perf = { t0: 0, n: 0 };
       // ?debug: 카드 위에 측정값 표시(그래픽카드 이름, 현재 단계, 실제 초당 장수, 첫 장면까지 걸린 시간, 한 장면 그리는 데 걸린 시간)
@@ -2360,7 +2360,8 @@ export function start(HOST) {
         }, 1000);
       }
       function frame(now) {
-        if (!onScreen || document.hidden) { running = false; return; }
+        if (!onScreen || document.hidden) { running = false; mlog(`paused: ${document.hidden ? "tab hidden" : "3D scrolled out of view"}`); meter.gap = 0; return; }
+        if (meter.on) { if (meter.gap && now - meter.gap > 400) mlog(`STALL: no frame for ${Math.round(now - meter.gap)} ms`); meter.gap = now; const np = renderer.info.programs.length; if (np !== meter.np) { if (meter.np) mlog(`new shader programs: ${meter.np} → ${np}`); meter.np = np; } }
         if (now < nextDraw - 4) { requestAnimationFrame(frame); return; }      // 초당 30장까지만 그림: GPU 부담을 줄임
         nextDraw = Math.max(nextDraw + 1000 / FPS, now);
         // 2초마다 실제로 그린 장수를 세서, 목표의 70%도 못 그리면 한 단계 가볍게
@@ -2464,7 +2465,11 @@ export function start(HOST) {
           // 브라우저가 백그라운드 컴파일을 지원하면 끝날 때까지 잠깐 기다림(최대 2초), 아니면 바로 시작
           if (par && renderer.compileAsync) { renderer.compileAsync(scene, camera).then(start, start); setTimeout(start, 10000); } else start();   // 뒤에서 준비가 끝나면 그리기 시작(그동안 왼쪽은 자유롭게)
         };
-        if (HOST.worker) start();                         // 일꾼에선 멈춰도 페이지와 상관없으니 바로 그리며 준비(제일 빠름)
+        if (HOST.worker) {                                // 일꾼: 모든 물체(안 보이는 것 포함)의 셰이더를 미리 한꺼번에 준비 → 나중에 새 물체가 보일 때 멈추지 않게
+          const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
+          const t0 = performance.now(), done = () => { hid.forEach((o) => (o.visible = false)); mlog(`shaders ready in ${Math.round(performance.now() - t0)} ms (${renderer.info.programs.length} programs)`); start(); };
+          try { renderer.compileAsync(scene, eye).then(done, done); } catch (e) { done(); }
+        }                         // 일꾼에선 멈춰도 페이지와 상관없으니 바로 그리며 준비(제일 빠름)
         else setTimeout(slice, 0);
       }
     }
