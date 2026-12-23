@@ -2342,7 +2342,7 @@ export function start(HOST) {
       let gpuReady = false;
       function kick() { if (!gpuReady) return; if (!running) { if (meter.first) mlog("resumed"); running = true; last = performance.now(); requestAnimationFrame(frame); } }
 
-      let nextDraw = 0; const perf = { t0: 0, n: 0 };
+      const pace = { prev: 0, ema: 0, tick: 99 }; const perf = { t0: 0, n: 0 };
       // ?debug: 카드 위에 측정값 표시(그래픽카드 이름, 현재 단계, 실제 초당 장수, 첫 장면까지 걸린 시간, 한 장면 그리는 데 걸린 시간)
       const meter = { on: /[?&]debug/.test(location.search), el: null, n: 0, t: 0, first: 0, draw: 0, lines: [], logEl: null };
       const since = () => ((performance.timeOrigin + performance.now() - (HOST.pageOrigin || performance.timeOrigin)) / 1000).toFixed(1).padStart(6) + "s";
@@ -2358,7 +2358,7 @@ export function start(HOST) {
         setInterval(() => {
           const now = performance.now(), fps = meter.t ? meter.n * 1000 / (now - meter.t) : 0; meter.n = 0; meter.t = now;
           earlyLog.splice(0).forEach(mlog);
-          if (meter.t0) mlog(`fps ${fps.toFixed(1).padStart(4)} · draw ${meter.draw.toFixed(1).padStart(5)} ms · step ${qi} · "${statusEl.textContent}"`);
+          if (meter.t0) mlog(`fps ${fps.toFixed(1).padStart(4)} · draw ${meter.draw.toFixed(1).padStart(5)} ms · step ${qi} · screen ${pace.ema ? Math.round(1000 / pace.ema) : "?"}Hz · "${statusEl.textContent}"`);
           meter.t0 = 1;
           meter.el.textContent = `GPU: ${gpuName}\n${HOST.worker ? "worker" : "page"} · step ${qi} (${QUAL[qi][0]}x, ${QUAL[qi][1]}fps max)\nfps ${fps.toFixed(1)} · draw ${meter.draw.toFixed(1)} ms · first frame ${meter.first ? (meter.first / 1000).toFixed(1) + " s" : "…"}`;
         }, 1000);
@@ -2366,8 +2366,12 @@ export function start(HOST) {
       function frame(now) {
         if (!onScreen || document.hidden) { running = false; mlog(`paused: ${document.hidden ? "tab hidden" : "3D scrolled out of view"}`); meter.gap = 0; return; }
         if (meter.on) { if (meter.gap && now - meter.gap > 400) mlog(`STALL: no frame for ${Math.round(now - meter.gap)} ms`); meter.gap = now; const np = renderer.info.programs.length; if (np !== meter.np) { if (meter.np) mlog(`new shader programs: ${meter.np} → ${np}`); meter.np = np; } }
-        if (now < nextDraw - 4) { requestAnimationFrame(frame); return; }      // 초당 30장까지만 그림: GPU 부담을 줄임
-        nextDraw = Math.max(nextDraw + 1000 / FPS, now);
+        // 화면 주사율(60·120·144Hz…)의 정확히 몇 번째 장마다 그림 → 간격이 고르게(떨림 없이). 초당 FPS장 안팎
+        if (pace.prev && pace.skip) { const g = now - pace.prev; if (g > 2 && g < 50) pace.ema = pace.ema ? pace.ema * 0.95 + g * 0.05 : g; }   // 그리지 않은 장 사이 간격 = 화면 주사율
+        pace.prev = now; pace.skip = true;
+        const every = Math.max(1, Math.round(1000 / FPS / (pace.ema || 16.7)));
+        if (++pace.tick < every) { requestAnimationFrame(frame); return; }
+        pace.tick = 0; pace.skip = false;
         // 2초마다 실제로 그린 장수를 세서, 목표의 70%도 못 그리면 한 단계 가볍게
         if (!perf.t0 || now - perf.t0 > 2600) { perf.t0 = now; perf.n = 0; }
         else if (++perf.n && now - perf.t0 > 2000) {
