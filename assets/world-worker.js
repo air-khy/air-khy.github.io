@@ -136,7 +136,7 @@ self.onmessage = async (ev) => {
   if (m.t !== "init") { if (host) host.onMsg(m); else early.push(m); return; }
   try {
     host = makeHost(m);
-    const { start } = await import("./world.js?v=9");
+    const { start } = await import("./world.js?v=10");
     start(host);
     flush();
     post({ t: "ready" });

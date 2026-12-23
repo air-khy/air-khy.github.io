@@ -1541,8 +1541,10 @@ export function start(HOST) {
         if (hit && hit.object.userData.o === byId.cat) openNobel();
       });
       const rel = (el) => { const r = el.getBoundingClientRect(), v = cardEl.getBoundingClientRect(); return { x: r.left - v.left - cardEl.clientLeft, y: r.top - v.top - cardEl.clientTop, w: r.width, h: r.height }; };
+      let layoutN = 0; const earlyLog = [];
       function layout() {
         W = cardEl.clientWidth; Hh = cardEl.clientHeight;
+        if (++layoutN < 300) { const v = rel(viewEl); (window.__mlog || ((t) => earlyLog.push(t)))(`layout #${layoutN}: card ${W}x${Hh}, view ${v.w.toFixed(1)}x${v.h.toFixed(1)} at ${v.x.toFixed(1)},${v.y.toFixed(1)}`); }
         renderer.setSize(W, Hh, false);
         camera.aspect = W / Hh;
         const v = rel(viewEl);
@@ -2350,10 +2352,12 @@ export function start(HOST) {
         meter.logEl = document.createElement("div"); meter.logEl.className = "dbg-log"; meter.logEl.hidden = true; cardEl.appendChild(meter.logEl);   // 쌓인 기록(페이지의 복사 버튼이 읽음)
         meter.lines.forEach((l) => meter.logEl.appendChild(document.createTextNode(l + "\n")));
         for (const r of performance.getEntriesByType("resource")) if (/three|world/.test(r.name)) mlog(`download ${r.name.split("/").pop()} · ${Math.round(r.duration)} ms · ${Math.round((r.transferSize || r.encodedBodySize || 0) / 1024)} KB`);
+        window.__mlog = mlog;
         mlog(`start · ${HOST.worker ? "worker" : "page"} · GPU ${gpuName} · step ${qi} (${QUAL[qi][0]}x, ${QUAL[qi][1]}fps)`);
         meter.el.style.cssText = "position:absolute;left:6px;bottom:6px;z-index:9;font:11px/1.35 monospace;background:rgba(0,0,0,.72);color:#fff;padding:4px 6px;border-radius:4px;max-width:70%;pointer-events:none;white-space:pre-wrap";
         setInterval(() => {
           const now = performance.now(), fps = meter.t ? meter.n * 1000 / (now - meter.t) : 0; meter.n = 0; meter.t = now;
+          earlyLog.splice(0).forEach(mlog);
           if (meter.t0) mlog(`fps ${fps.toFixed(1).padStart(4)} · draw ${meter.draw.toFixed(1).padStart(5)} ms · step ${qi} · "${statusEl.textContent}"`);
           meter.t0 = 1;
           meter.el.textContent = `GPU: ${gpuName}\n${HOST.worker ? "worker" : "page"} · step ${qi} (${QUAL[qi][0]}x, ${QUAL[qi][1]}fps max)\nfps ${fps.toFixed(1)} · draw ${meter.draw.toFixed(1)} ms · first frame ${meter.first ? (meter.first / 1000).toFixed(1) + " s" : "…"}`;
