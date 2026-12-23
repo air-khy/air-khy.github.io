@@ -2468,7 +2468,7 @@ export function start(HOST) {
         if (HOST.worker) {                                // 일꾼: 모든 물체(안 보이는 것 포함)의 셰이더를 미리 한꺼번에 준비 → 나중에 새 물체가 보일 때 멈추지 않게
           const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
           const t0 = performance.now(), done = () => { hid.forEach((o) => (o.visible = false)); mlog(`shaders ready in ${Math.round(performance.now() - t0)} ms (${renderer.info.programs.length} programs)`); start(); };
-          try { renderer.compileAsync(scene, eye).then(done, done); } catch (e) { done(); }
+          try { Promise.all([renderer.compileAsync(scene, eye), renderer.compileAsync(idScene, eye)]).then(done, done); } catch (e) { done(); }   // 로봇 눈(물체 색 구분) 화면도 같이
         }                         // 일꾼에선 멈춰도 페이지와 상관없으니 바로 그리며 준비(제일 빠름)
         else setTimeout(slice, 0);
       }
